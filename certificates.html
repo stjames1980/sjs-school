@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13294b">
+<title>Certificates – SJS App</title>
+<link rel="icon" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="sjs-nav.js"></script>
+<style>
+/* SJS App · Certificates — the school office's certificate desk.
+   Navy crest field, gold rule, crimson accent; Plus Jakarta Sans for the app, Source Serif 4 on paper. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#0b1222);--card:light-dark(#ffffff,#131c31);--ink:light-dark(#14213d,#e6ebf5);
+--mut:light-dark(#5b6782,#9aa6c0);--line:light-dark(#dfe4ee,#26324d);--soft:light-dark(#eef1f8,#1a2540);
+--navy:#1b2f5b;--navy2:#13234a;--red:#b3202a;--gold:#c9a227;--goldb:light-dark(#fbf3d5,#352c10);
+--ok:light-dark(#0f7a4a,#4ade80);--okb:light-dark(#dcf5e9,#123425);--bad:light-dark(#b3202a,#f87171);--badb:light-dark(#fde2e4,#401a1e)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.2;text-wrap:balance}
+a{color:inherit}
+[hidden]{display:none!important}
+/* own top bar (only when the SJS frame is missing) */
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:3px solid var(--gold)}
+.top img{width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
+.top b{display:block;font-size:17px;font-weight:800}.top span{font-size:12px;opacity:.8}
+body.in-sjs .top{display:none}
+/* section chips */
+.chips{position:sticky;top:0;z-index:15;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body.in-sjs .chips{top:calc(56px + env(safe-area-inset-top,0px))}
+.chips .in{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:9px 14px;max-width:1180px;margin:0 auto}
+.chips .in::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 3px 10px rgba(19,41,75,.25)}
+.chip svg{width:17px;height:17px}
+.sync{margin-left:auto;flex:none;font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:99px;background:var(--soft);color:var(--mut);white-space:nowrap;align-self:center}
+.sync.on{background:var(--okb);color:var(--ok)}
+.sync.warn{background:var(--goldb);color:#8a6400}
+main{max-width:1180px;margin:0 auto;padding:16px 14px 120px}
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid{display:grid;gap:14px}
+.sec{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);margin:22px 2px 10px;display:flex;align-items:center;gap:10px}
+.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0e203d 0%,#1b2f5b 60%,#22407a 100%);color:#fff;border:0;padding:20px;display:flex;gap:16px;align-items:center}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;border:26px solid rgba(201,162,39,.16)}
+.hero img{width:64px;height:64px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 0 3px rgba(201,162,39,.75);position:relative;z-index:1}
+.hero h1{font:800 22px/1.15 "Plus Jakarta Sans",sans-serif;letter-spacing:.4px}
+.hero p{margin:4px 0 0;color:#c8d3e8;font-size:13px}
+.hero .sess{position:relative;z-index:1;margin-left:auto}
+.hero select{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700}
+.hero select option{color:#14213d}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.kpi b{display:block;font-size:28px;font-weight:800;line-height:1.1;color:var(--navy)}
+@media (prefers-color-scheme:dark){.kpi b{color:#9db5e8}}
+.kpi span{font-size:12.5px;color:var(--mut);font-weight:600}
+.kpi i{position:absolute;right:12px;top:12px;font-style:normal;font-size:22px;opacity:.85}
+.kpi.g{background:linear-gradient(135deg,var(--goldb),var(--card))}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.ty{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px;min-height:118px;position:relative;transition:transform .12s,box-shadow .12s,border-color .12s}
+.ty:hover,.ty:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(19,41,75,.12);border-color:#b9c4da}
+.ty .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--soft)}
+.ty b{font-size:14.5px;line-height:1.25}
+.ty small{color:var(--mut);font-size:12px;line-height:1.35}
+.ty .n{position:absolute;right:12px;top:12px;font-size:11.5px;font-weight:800;color:var(--navy);background:var(--goldb);border-radius:99px;padding:3px 8px}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.bars .r{display:grid;grid-template-columns:130px 1fr 34px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
+.bars .t{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1b2f5b,#3b5fa8)}
+.bars .r b{text-align:right}
+/* list rows */
+.rows{display:flex;flex-direction:column}
+.row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 6px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--soft);border-radius:12px}
+.row .ic{width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:20px}
+.row b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt{text-align:right;font-size:12px;color:var(--mut);white-space:nowrap}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--mut);letter-spacing:.2px}
+.badge.ok{background:var(--okb);color:var(--ok)}.badge.bad{background:var(--badb);color:var(--bad)}.badge.gold{background:var(--goldb);color:#8a6400}
+.empty{padding:28px 10px;text-align:center;color:var(--mut)}
+.empty b{display:block;font-size:16px;color:var(--ink);margin-bottom:4px}
+/* forms */
+.fh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.fh .ic{width:50px;height:50px;border-radius:14px;background:var(--goldb);display:grid;place-items:center;font-size:26px;flex:none}
+.fh h2{font-size:20px}.fh p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.fg .w2{grid-column:1/-1}
+.gh{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--navy);margin:14px 0 -2px;padding-top:12px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:8px}
+@media (prefers-color-scheme:dark){.gh{color:#9db5e8}}
+.gh:first-child{border-top:0;margin-top:0;padding-top:0}
+.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:var(--mut)}
+.f .rq{color:var(--red)}
+.inp,.f input,.f select,.f textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;font-size:14.5px;outline:none;transition:border-color .12s,box-shadow .12s}
+.f textarea{min-height:110px;resize:vertical;line-height:1.5}
+.inp:focus,.f input:focus,.f select:focus,.f textarea:focus{border-color:#4a6bb0;box-shadow:0 0 0 3px rgba(74,107,176,.18)}
+.f.err input,.f.err select,.f.err textarea{border-color:var(--red);box-shadow:0 0 0 3px rgba(179,32,42,.12)}
+.hint{font-size:12px;font-weight:600;color:#8a6400;min-height:0}
+.hint:empty{display:none}
+.subj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;font-size:13.5px;color:var(--ink);cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--navy)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px}
+.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl input,.tbl select{width:100%;min-height:40px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600}
+.tbl .x{all:unset;cursor:pointer;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--bad)}
+.tbl tfoot td{font-weight:800}
+.photo{display:flex;gap:14px;align-items:center}
+.photo .pv{width:84px;height:100px;border-radius:12px;border:1px dashed #9aa6bf;display:grid;place-items:center;overflow:hidden;color:var(--mut);font-size:11px;text-align:center;background:var(--soft);flex:none}
+.photo .pv img{width:100%;height:100%;object-fit:cover}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:#24407a}
+.btn.gold{background:linear-gradient(135deg,#d9b440,#c9a227);border-color:#b8921d;color:#1b2440}
+.btn.dan{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+.btn.sm{min-height:36px;padding:7px 12px;font-size:13px;border-radius:10px}
+.btn svg{width:18px;height:18px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:flex-end;box-shadow:0 -6px 22px rgba(15,34,64,.08)}
+body.sjs-shell .bar{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+@media(min-width:1100px){body.sjs-shell .bar{left:272px;bottom:0}}
+.bar .sp{flex:1;align-self:center;font-size:12.5px;color:var(--mut);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* filters */
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.filters input,.filters select{min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}
+/* record view */
+.rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 12px;font-size:13.5px;margin:10px 0}
+.kv span{color:var(--mut);font-weight:600}.kv b{font-weight:700;word-break:break-word}
+.paper{background:#cfd5df;border-radius:16px;padding:10px;overflow:hidden}
+.paper iframe{display:block;width:100%;border:0;border-radius:6px;background:#fff}
+.hist{font-size:12.5px;color:var(--mut);margin:6px 0 0;padding-left:18px}
+/* dialogs */
+.dlg{position:fixed;inset:0;z-index:1100;background:rgba(8,16,34,.55);display:grid;place-items:center;padding:14px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.dlg .box{background:var(--card);color:var(--ink);border-radius:20px;width:min(560px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.dlg .box.wide{width:min(980px,100%);padding:12px}
+.dlg h3{font-size:18px;margin-bottom:8px}
+.dlg .box p{color:var(--mut);margin:0 0 12px}
+.dlg .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.pvhead{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}
+.pvhead b{flex:1;font-size:15px}
+.pvwrap{background:#cfd5df;border-radius:14px;padding:8px;height:min(78vh,1000px)}
+.pvwrap iframe{width:100%;height:100%;border:0;border-radius:8px;background:#e5e8ef}
+.stu{max-height:52vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:14px}
+.stu .row{padding:10px 12px}
+.tabs2{display:flex;gap:6px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:10px}
+.tabs2 button{all:unset;flex:1;text-align:center;padding:8px;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;color:var(--mut)}
+.tabs2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+/* gate */
+.gate{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:20px}
+body.in-sjs .gate{inset:calc(56px + env(safe-area-inset-top,0px)) 0 0 0}
+@media(min-width:1100px){body.in-sjs .gate{left:272px}}
+.gbox{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;max-width:470px;width:100%;text-align:center}
+.gbox img{width:96px;height:96px;border-radius:50%}
+.gbox h2{font-size:24px;margin:12px 0 6px}.gbox p{color:var(--mut);margin:0 0 16px}
+.gbox .note{font-size:12.5px}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1200;background:#13294b;color:#fff;font-weight:600;font-size:13.5px;padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;max-width:calc(100vw - 30px);text-align:center}
+.small{font-size:12.5px}.mut{color:var(--mut)}
+code.rules{display:block;white-space:pre;overflow:auto;max-height:280px;background:var(--soft);border-radius:12px;padding:12px;font-size:12px;line-height:1.45}
+@media (max-width:900px){.two,.rv{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .q{grid-column:1/-1}}
+@media (max-width:620px){.fg{grid-template-columns:minmax(0,1fr)}.subj{grid-template-columns:repeat(2,minmax(0,1fr))}.types{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{flex-wrap:wrap}.hero .sess{margin-left:0;width:100%}.hero select{width:100%}.bar .sp{display:none}.bars .r{grid-template-columns:96px 1fr 28px}main{padding-top:12px}.bar .btn{flex:1;padding:10px 6px;font-size:13px}.bar .cx{display:none}}
+@media print{body>*:not(#printHost){display:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><img id="logo" alt="St. James crest" src="data:image/webp;base64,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"><div><b>Certificates</b><span>St. James H.S. School · SJS App</span></div></header>
+<nav class="chips" id="chips"><div class="in" id="chipIn"></div></nav>
+<main id="main"></main>
+<div class="gate" id="gate" hidden></div>
+<div id="toast"></div>
+<input type="file" id="fileX" accept=".xlsx,.xlsm,.xls,.csv" hidden>
+<input type="file" id="fileJ" accept=".json" hidden>
+<input type="file" id="fileP" accept="image/*" hidden>
+<iframe id="pf" title="print" style="position:fixed;width:0;height:0;border:0;right:0;bottom:0"></iframe>
+<script>
+/* Certificates – part of SJS App (St. James H.S. School).
+   Uses the SJS App's own Firebase project (config.js) and sign-in.
+   Only if that ever fails, paste the Firebase settings here: */
+const CERT_FIREBASE_OVERRIDE=null; /* e.g. {apiKey:"...",authDomain:"...",projectId:"...",appId:"..."} */
+(()=>{
+'use strict';
+const LOGO=document.getElementById('logo').src;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o==null?null:o));
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const up=s=>String(s||'').toUpperCase();
+let toastT;function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||2800)}
+
+/* ---------- words ---------- */
+const ONES=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+const TENS=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const w99=n=>n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?'-'+ONES[n%10]:'');
+const w999=n=>(n>=100?ONES[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?w99(n%100):'');
+function inWords(n){n=Math.floor(Math.abs(+n||0));if(!n)return'Zero';let s='';const cr=Math.floor(n/1e7);n%=1e7;const lk=Math.floor(n/1e5);n%=1e5;const th=Math.floor(n/1e3);n%=1e3;
+ if(cr)s+=inWords(cr)+' Crore ';if(lk)s+=w99(lk)+' Lakh ';if(th)s+=w99(th)+' Thousand ';if(n)s+=w999(n);return s.trim()}
+const yearWords=y=>{y=+y;const th=Math.floor(y/1000),r=y%1000;return (th?ONES[th]+' Thousand':'')+(r?' '+w999(r):'')};
+const ORD=['','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth','Thirteenth','Fourteenth','Fifteenth','Sixteenth','Seventeenth','Eighteenth','Nineteenth','Twentieth','Twenty-First','Twenty-Second','Twenty-Third','Twenty-Fourth','Twenty-Fifth','Twenty-Sixth','Twenty-Seventh','Twenty-Eighth','Twenty-Ninth','Thirtieth','Thirty-First'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const isISO=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''));
+function dateWords(iso){if(!isISO(iso))return'';const[y,m,d]=iso.split('-').map(Number);return `${ORD[d]} ${MONTHS[m-1]} ${yearWords(y)}`}
+const fd=s=>isISO(s)?s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4):(s||'');
+const fdl=s=>isISO(s)?(+s.slice(8,10))+' '+MONTHS[+s.slice(5,7)-1]+' '+s.slice(0,4):(s||'');
+const monthText=s=>/^\d{4}-\d{2}$/.test(String(s||''))?MONTHS[+s.slice(5,7)-1]+' '+s.slice(0,4):(s||'');
+const CLASSES=['Nursery','LKG','UKG','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const CW={Nursery:'Nursery',LKG:'Lower Kindergarten',UKG:'Upper Kindergarten',I:'One',II:'Two',III:'Three',IV:'Four',V:'Five',VI:'Six',VII:'Seven',VIII:'Eight',IX:'Nine',X:'Ten',XI:'Eleven',XII:'Twelve'};
+const clsWords=c=>CW[String(c||'').trim().toUpperCase()]||CW[String(c||'').trim()]||'';
+const SECTIONS=['A','B','C','D','E'];
+const CONDUCT=['Good','Very Good','Excellent','Satisfactory'];
+const REASONS=['Completion of school course','Parent\'s / guardian\'s transfer','Change of school','Family relocation','Parent\'s request','Other'];
+const SUBJECTS=['English','Hindi','Bengali','Mizo','Mathematics','Science','Social Science','Physics','Chemistry','Biology','Computer Science','Information Technology','Accountancy','Business Studies','Economics','History','Geography','Political Science','Physical Education','Artificial Intelligence','EVS','General Knowledge','Moral Science','Drawing'];
+function sessionOf(iso){const d=isISO(iso)?new Date(iso+'T00:00'):new Date();let y=d.getFullYear();if(d.getMonth()<2)y--;return y+'-'+String(y+1).slice(2)}
+function PR(g,t){const f=/^f/i.test(g||''),m=/^m/i.test(g||'');const st=(S.settings.stuTitle||'Master/Miss');
+ const ttl=st==='None'?'':st==='Mr./Ms.'?(f?'Ms.':m?'Mr.':'Mr./Ms.'):(f?'Miss':m?'Master':'Master/Miss');
+ if(f)return{he:'she',He:'She',his:'her',His:'Her',him:'her',child:'daughter',Child:'Daughter',ttl,so:'D/o'};
+ if(m)return{he:'he',He:'He',his:'his',His:'His',him:'him',child:'son',Child:'Son',ttl,so:'S/o'};
+ return{he:'he/she',He:'He/She',his:'his/her',His:'His/Her',him:'him/her',child:'son/daughter',Child:'Son/Daughter',ttl,so:'S/o, D/o'}}
+
+/* ---------- settings ---------- */
+const DEF={school:{name:'ST. JAMES H.S. SCHOOL',motto:'Faith And Service',address:'Gongrai, P.O. Kendraicherra, Dist. Sepahijala, Tripura – 799102',board:'CBSE, New Delhi',affNo:'2030038',code:'35414',udise:'16050401504',email:'stjames579@gmail.com',phone:''},
+ principal:'',sessions:[sessionOf()],current:sessionOf(),prefix:'SJS',bookNo:'',stuTitle:'Master/Miss',houses:['David','Moses','Joseph','Daniel'],schoolCat:'Minority',watermark:true,clerks:[]};
+const S={settings:clone(DEF),records:[],session:null,user:null,role:'',isAdmin:false,canSet:false,mode:'',fs:null,unsubs:[],cloudReady:false,classes:null,draft:null,type:null,editId:null,filters:{q:'',type:'',status:'',sess:''},reg:{type:'',from:'',to:''}};
+const SET=()=>S.settings;
+function merged(o){const d=clone(DEF);o=o||{};return Object.assign(d,o,{school:Object.assign(d.school,o.school||{})})}
+
+/* ---------- certificate types (form fields) ---------- */
+const F=(k,l,t='text',o={})=>Object.assign({k,l,t},o);
+const G=g=>({g});
+const STU={adm:F('adm','Admission No.','text',{req:1}),name:F('name','Name of the student','text',{req:1,up:1}),gender:F('gender','Gender','sel',{opts:['Male','Female'],req:1}),
+ father:F('father',"Father's / Guardian's name"),mother:F('mother',"Mother's name"),dob:F('dob','Date of birth','date',{help:'dob'}),cls:F('cls','Class','cls'),sec:F('sec','Section','sec'),roll:F('roll','Roll No.'),
+ pen:F('pen','PEN No.'),apaar:F('apaar','APAAR ID')};
+const stu=(...k)=>k.map(x=>STU[x]);
+const ISSUE=F('issueDate','Date of issue','date',{req:1,def:()=>todayISO()});
+const PHOTO=F('photo','Student photo','photo',{w:2});
+const STU_KEYS=['adm','name','gender','father','mother','dob','cls','sec','roll','pen','apaar','category','nationality','doaDate','doaClass','contact'];
+const TYPES={
+ tc:{name:'Transfer Certificate',code:'TC',icon:'📄',desc:'CBSE format · 22 items',fields:[G('Certificate'),F('srNo','Sr. No.','num',{help:'auto'}),F('bookNo','Book No.','text',{def:()=>SET().bookNo}),ISSUE,F('appDate','Date of application','date'),
+  G('Student'),...stu('adm','pen','apaar','name','gender','mother','father','dob'),F('category','SC / ST / OBC','text',{list:['General','SC','ST','OBC']}),F('nationality','Nationality','text',{def:'Indian'}),
+  G('Admission and study'),F('doaDate','Date of first admission','date'),F('doaClass','Class at first admission','cls'),F('lastClass','Class last studied','cls',{req:1,help:'cls'}),F('lastYear','Year last studied','text',{def:()=>String(new Date().getFullYear())}),
+  F('lastExam','School / Board exam last taken, with result','text',{w:2,list:['AISSE (Class X), CBSE – Passed','AISSCE (Class XII), CBSE – Passed','Annual Examination (School) – Passed','Annual Examination (School) – Failed','Not appeared']}),
+  F('failed','Whether failed (once / twice in same class)','text',{def:'No',list:['No','Once','Twice']}),F('promoted','Qualified for promotion?','sel',{opts:['Yes','No','Not applicable'],def:'Yes'}),F('promClass','Promoted to class','cls',{help:'cls'}),F('subjects','Subjects studied','subjects',{w:2}),
+  G('Attendance and fees'),F('lastAttend',"Pupil's last attendance at school",'date'),F('duesUpto','School dues paid up to (month)','month'),F('concession','Fee concession availed (nature)','text',{def:'No'}),F('schoolCat','School category','sel',{opts:['Minority','Independent','Govt.'],def:()=>SET().schoolCat}),F('workDays','Total working days in the session','num'),F('presentDays','Total days present','num'),
+  G('Activities and conduct'),F('ncc','NCC Cadet / Boy Scout / Girl Guide','text',{def:'No'}),F('conduct','General conduct','text',{def:'Good',list:CONDUCT}),F('games','Games / co-curricular activities (achievement level)','text',{w:2}),F('reason','Reason for leaving the school','text',{req:1,w:2,list:REASONS}),F('remarks','Any other remarks','text',{w:2})]},
+ tcapp:{name:'TC Application Form',code:'TCA',icon:'📝',desc:'Parent’s request for a TC',fields:[G('Application'),F('appDate','Application date','date',{req:1,def:()=>todayISO()}),F('acYear','Academic year','text',{def:()=>S.session}),
+  G('Student'),...stu('name','gender','father','mother','dob','cls','sec','roll','adm'),F('lastAttend','Last date of attendance','date'),F('feeUpto','Fee paid up to (month)','month'),
+  G('Reason for transfer'),F('reasons','Tick the reason(s)','chk',{w:2,opts:['Family Relocation','Change of School','Completion of the school Course','Other']}),F('reasonOther','Other reason (specify)','text',{w:2}),
+  G('Parent / guardian'),F('parentName','Parent / guardian name','text',{req:1}),F('contact','Contact No.','tel'),
+  G('School administration use'),F('office','Checks done','chk',{w:2,opts:['Fees Cleared','Library Books Returned','Other Dues Cleared','NOC Issued']}),F('tcIssueDate','Date of TC issue','date')]},
+ nodues:{name:'No Dues Certificate',code:'ND',icon:'✅',desc:'Clearance before TC',fields:[G('Certificate'),ISSUE,G('Student'),...stu('adm','name','gender','father','cls','sec','roll'),G('Departments'),F('depts','Clearance','depts',{w:2}),F('purpose','Purpose','text',{w:2,def:'Issue of Transfer Certificate'})]},
+ character:{name:'Character Certificate',code:'CC',icon:'🏅',desc:'Moral character & conduct',fields:[G('Certificate'),ISSUE,F('purpose','Purpose (optional)','text'),G('Student'),...stu('adm','name','gender','father','mother','dob'),
+  G('Study'),F('fromYear','Studied from (year)','text'),F('toYear','Studied up to (year)','text'),F('lastClass','Last class studied','cls'),F('exam','Board exam passed','sel',{opts:['','AISSE (Class X)','AISSCE (Class XII)']}),F('examYear','Exam year','text'),F('examRoll','Board Roll No.','text'),F('conduct','Character & conduct','text',{def:'Good',list:CONDUCT}),PHOTO]},
+ testimonial:{name:'Testimonial',code:'TM',icon:'🎓',desc:'Record of achievements',fields:[G('Certificate'),ISSUE,G('Student'),...stu('adm','name','gender','father','mother','dob'),
+  G('Study'),F('fromClass','From class','cls'),F('fromYear','From year','text'),F('toClass','To class','cls'),F('toYear','To year','text'),F('exam','Board exam passed','sel',{opts:['','AISSE (Class X)','AISSCE (Class XII)']}),F('examYear','Exam year','text'),F('score','Marks / percentage / CGPA','text'),F('stream','Stream','text',{list:['Science','Commerce','Humanities']}),
+  G('During the stay in school'),F('academic','Academic record','text',{w:2}),F('positions','Positions held (Prefect / House Captain / Monitor)','text',{w:2}),F('sports','Sports & games','text',{w:2}),F('cocur','Co-curricular & cultural activities','text',{w:2}),F('ncc','NCC / Scouts & Guides / NSS / Clubs','text',{w:2}),
+  F('conduct','Character & conduct','text',{def:'Good',list:CONDUCT}),F('recommend','Recommended for','text',{def:'higher studies'}),PHOTO]},
+ bonafide:{name:'Bonafide Certificate',code:'BC',icon:'🪪',desc:'Proof of current study',fields:[G('Certificate'),ISSUE,F('session','Academic session','text',{def:()=>S.session}),G('Student'),...stu('adm','name','gender','father','mother','dob','cls','sec','roll'),
+  F('address','Residing at (optional)','text',{w:2}),F('purpose','Purpose','text',{req:1,w:2,list:['Scholarship','Opening a bank account','Aadhaar enrolment','Passport application','Bus / railway concession','Sports participation','Caste / income certificate']}),PHOTO]},
+ leaving:{name:'School Leaving Certificate',code:'SLC',icon:'🎒',desc:'Completion / leaving',fields:[G('Certificate'),ISSUE,G('Student'),...stu('adm','name','gender','father','mother','dob'),
+  G('Record'),F('doaDate','Date of admission','date'),F('doaClass','Class at admission','cls'),F('leaveDate','Date of leaving','date',{req:1}),F('lastClass','Class at leaving','cls',{req:1}),F('lastExam','Last exam & result','text',{w:2,list:['AISSE (Class X), CBSE – Passed','AISSCE (Class XII), CBSE – Passed','Annual Examination (School) – Passed']}),
+  F('dues','All dues cleared','sel',{opts:['Yes','No'],def:'Yes'}),F('conduct','Conduct','text',{def:'Good',list:CONDUCT}),F('reason','Reason for leaving','text',{w:2,list:REASONS}),F('remarks','Remarks','text',{w:2})]},
+ dob:{name:'Date of Birth Certificate',code:'DOB',icon:'🎂',desc:'Extract from register',fields:[G('Certificate'),ISSUE,G('Student'),...stu('adm','name','gender','father','mother'),F('dob','Date of birth','date',{req:1,help:'dob'}),
+  F('doaDate','Date of admission','date'),F('doaClass','Class at admission','cls'),F('nowClass','Present class / date of leaving','text'),F('purpose','Purpose','text',{w:2})]},
+ fee:{name:'Fee Certificate',code:'FC',icon:'💰',desc:'Fees paid in a session',fields:[G('Certificate'),ISSUE,F('session','Academic session','text',{def:()=>S.session}),F('payer','Parent / guardian name','text',{req:1}),
+  G('Student'),...stu('adm','name','gender','cls','sec','roll'),G('Fees paid'),F('fees','Fees','fees',{w:2}),F('receipts','Receipt Nos.','text',{w:2}),F('purpose','Purpose','text',{w:2,list:['Income tax','Reimbursement from employer','Scholarship','Bank loan']})]},
+ experience:{name:'Experience Certificate',code:'EC',icon:'💼',desc:'For teachers & staff',fields:[G('Certificate'),ISSUE,G('Staff member'),F('ttl','Title','sel',{opts:['Mr.','Ms.','Mrs.','Dr.','Rev.']}),F('staffName','Name','text',{req:1,up:1}),F('gender','Gender','sel',{opts:['Male','Female'],req:1}),
+  F('relType','Relation','sel',{opts:['S/o','D/o','W/o']}),F('relName','Father’s / husband’s name','text'),F('designation','Designation','text',{req:1,list:['Assistant Teacher','PGT','TGT','PRT','Lab Assistant','Librarian','Office Assistant','Accountant']}),F('qual','Qualification','text'),
+  F('subj','Subjects taught','text'),F('classes','Classes taught','text'),F('fromDate','Joined on','date',{req:1}),F('toDate','Relieved on (blank = still working)','date'),F('conduct','Conduct & character','text',{def:'Good',list:CONDUCT}),F('leaveReason','Reason for leaving','text',{list:['on own accord','on completion of the contract','on superannuation']})]},
+ merit:{name:'Certificate of Merit',code:'MC',icon:'🏆',desc:'Winners · A4 landscape',land:1,fields:[G('Certificate'),ISSUE,G('Award'),F('name','Name of the student','text',{req:1}),F('cls','Class','cls'),F('sec','Section','sec'),F('house','House','text',{list:()=>SET().houses}),
+  F('position','Position / award','text',{req:1,list:['First','Second','Third','Best Performer','Champion','Runner-up']}),F('event','Event / competition','text',{req:1,w:2,list:['Annual Sports Meet','Inter-House Quiz Competition','Inter-House Debate Competition','Science Exhibition','Annual Examination']}),
+  F('level','Level','text',{list:['Inter-House','School','Zonal','District','State']}),F('eventDate','Held on','date'),F('sig1','Signature 1','text',{def:'Event In-charge'}),F('sig2','Signature 2','text',{def:'Class Teacher'}),F('bulk','Many winners at once (optional)','bulk',{w:2})]},
+ participation:{name:'Certificate of Participation',code:'PC',icon:'🎖️',desc:'Participants · landscape',land:1,fields:[G('Certificate'),ISSUE,G('Participant'),F('name','Name of the student','text',{req:1}),F('cls','Class','cls'),F('sec','Section','sec'),F('house','House','text',{list:()=>SET().houses}),
+  F('event','Event / competition','text',{req:1,w:2,list:['Annual Sports Meet','Inter-House Quiz Competition','Inter-House Debate Competition','Science Exhibition','Cultural Programme']}),F('eventDate','Held on','date'),F('venue','Venue','text',{def:'the school campus'}),F('sig1','Signature 1','text',{def:'Event In-charge'}),F('sig2','Signature 2','text',{def:'Class Teacher'}),F('bulk','Many participants at once (optional)','bulk',{w:2})]},
+ custom:{name:'Other Certificate',code:'GC',icon:'✍️',desc:'Conduct, study, NOC …',fields:[G('Certificate'),ISSUE,F('title','Certificate title','text',{req:1,def:'CONDUCT CERTIFICATE',list:['CONDUCT CERTIFICATE','STUDY CERTIFICATE','NO OBJECTION CERTIFICATE','PROVISIONAL CERTIFICATE','MEDIUM OF INSTRUCTION CERTIFICATE']}),
+  G('Student (optional)'),...stu('adm','name','gender','father','mother','dob','cls','sec'),G('Text'),F('body','Certificate text','ta',{req:1,w:2,help:'tokens',def:'This is to certify that {ttl} {name}, {child} of {father}, is / was a bonafide student of this school in Class {cls}. {His} date of birth as per the school Admission Register is {dob} ({dobw}). {He} bears a good moral character and conduct.'}),PHOTO]}
+};
+const TYPE_ORDER=['tc','tcapp','nodues','character','testimonial','bonafide','leaving','dob','fee','experience','merit','participation','custom'];
+const DEPTS=['Class Teacher (Report card / ID card)','Library','Science Laboratory','Computer Laboratory','Sports Department','Examination Section','Accounts / Fee Section','Transport / Hostel'];
+const FEE_HEADS=['Admission / Re-admission Fee','Tuition Fee','Development Fee','Examination Fee','Computer / Laboratory Fee','Transport Fee'];
+const tname=t=>TYPES[t]?TYPES[t].name:t;
+const recName=r=>r.data?(r.data.name||r.data.staffName||r.data.parentName||''):'';
+
+
+/* =====================================================================
+   PRINT: every certificate is one A4 page (merit / participation: A4 landscape).
+   The text shrinks a little by itself if a long entry would spill to a 2nd page.
+   ===================================================================== */
+const SANS='"Plus Jakarta Sans",Arial,sans-serif',SERIF='"Source Serif 4",Georgia,"Times New Roman",serif';
+const CERT_CSS=`*{box-sizing:border-box}html,body{margin:0}
+body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{position:relative;width:210mm;height:297mm;margin:6mm auto;background:#fff;overflow:hidden;box-shadow:0 6px 26px rgba(0,0,0,.2);break-after:page;page-break-after:always}
+.pg.land{width:297mm;height:210mm}
+.pg:last-child{break-after:auto;page-break-after:auto}
+@media print{body{background:#fff}.pg{margin:0;box-shadow:none}}
+.fr{position:absolute;inset:5mm;border:1.3mm solid #1b2f5b;border-radius:1mm}
+.fr:before{content:"";position:absolute;inset:.9mm;border:.35mm solid #c9a227}
+.cn{position:absolute;width:9mm;height:9mm;border-color:#c9a227;border-style:solid;border-width:0}
+.cn.a{left:7.4mm;top:7.4mm;border-left-width:.9mm;border-top-width:.9mm}.cn.b{right:7.4mm;top:7.4mm;border-right-width:.9mm;border-top-width:.9mm}
+.cn.c{left:7.4mm;bottom:7.4mm;border-left-width:.9mm;border-bottom-width:.9mm}.cn.d{right:7.4mm;bottom:7.4mm;border-right-width:.9mm;border-bottom-width:.9mm}
+.wm{position:absolute;left:50%;top:56%;width:135mm;height:135mm;transform:translate(-50%,-50%);opacity:.085;background:center/contain no-repeat;z-index:0}
+.pg.land .wm{top:52%;width:118mm;height:118mm}
+.in{z-index:1}
+.in>*{flex-shrink:0}
+.in{position:absolute;inset:10.5mm 12mm 9mm;display:flex;flex-direction:column;overflow:hidden;font-size:11pt}
+.hd{display:grid;grid-template-columns:23mm 1fr 23mm;align-items:center;gap:3mm}
+.hd img{width:23mm;height:23mm;object-fit:contain}
+.hd .c{text-align:center;line-height:1.25}
+.sn{font:700 2em/1.05 ${SERIF};color:#1b2f5b;letter-spacing:.02em}
+.mo{font:italic 600 .95em ${SERIF};color:#b3202a;margin:.6mm 0 .9mm}
+.ad{font:500 .76em/1.4 ${SANS};color:#2c3a55}
+.af{font:700 .76em/1.4 ${SANS};color:#1b2f5b}
+.rule{height:1.5mm;margin:2.3mm 0 0;border-top:.7mm solid #1b2f5b;border-bottom:.3mm solid #c9a227}
+.tl{display:flex;align-items:center;justify-content:center;gap:4mm;margin:4.6mm 0 1mm}
+.tl:before,.tl:after{content:"";flex:1;max-width:30mm;height:.4mm;background:linear-gradient(90deg,transparent,#c9a227)}
+.tl:after{background:linear-gradient(90deg,#c9a227,transparent)}
+.tl span{background:#1b2f5b;color:#fff;font:700 1.3em/1 ${SERIF};letter-spacing:.2em;padding:2.4mm 6.4mm 2.2mm 7.4mm;border-radius:1.2mm;box-shadow:0 0 0 .5mm #fff,0 0 0 .85mm #c9a227;text-transform:uppercase;white-space:nowrap}
+.tls{text-align:center;font:italic .74em ${SANS};color:#5b6782;margin-top:1.6mm}
+.mt{display:flex;justify-content:space-between;gap:4mm;font:600 .84em ${SANS};margin:4.2mm 0 3.6mm;color:#22304d}
+.mt b{color:#0b1a3a}
+.p{text-align:justify;line-height:1.95;margin:0 0 3.4mm;font-size:1.07em;text-indent:10mm}
+.p.ni{text-indent:0}
+.nw{white-space:nowrap}.bd{display:block}.bd:after{content:"";display:table;clear:both}
+.v{font-weight:700;color:#0b1a3a;border-bottom:.25mm dotted #7a869e;padding:0 .7mm}
+.bl{display:inline-block;min-width:30mm;border-bottom:.25mm dotted #7a869e;height:1em;vertical-align:baseline}
+.ph{float:right;width:30mm;height:37mm;border:.3mm dashed #7a869e;margin:.6mm 0 2mm 5mm;display:flex;align-items:center;justify-content:center;text-align:center;font:.64em/1.3 ${SANS};color:#7a869e;padding:2mm;overflow:hidden;background:#fff}
+.ph.has{padding:0;border:.45mm solid #1b2f5b}
+.ph img{width:100%;height:100%;object-fit:cover}
+.sg{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;padding-top:11mm}
+.sg .s{flex:1;max-width:58mm;text-align:center;font:700 .82em/1.3 ${SANS};color:#14203a;border-top:.3mm solid #1d2638;padding-top:1.4mm}
+.sg .s small{display:block;font-weight:500;color:#5b6782;font-size:.9em}
+.sg .seal{width:23mm;height:23mm;border:.3mm dashed #a3acbf;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 .62em ${SANS};color:#a3acbf;flex:none;letter-spacing:.08em}
+.ft{margin-top:3mm;padding-top:1.4mm;border-top:.2mm solid #cfd6e3;display:flex;justify-content:space-between;gap:4mm;font:italic .62em/1.3 ${SANS};color:#6a7690}
+.stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-30deg);font:800 24mm/1 ${SANS};letter-spacing:3mm;color:rgba(179,32,42,.14);white-space:nowrap;pointer-events:none;z-index:5;border:1.6mm solid rgba(179,32,42,.14);padding:3mm 7mm;border-radius:4mm}
+.ids{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid #b9c3d6;border-radius:1.2mm;margin:3.2mm 0 2mm;font:.8em ${SANS};overflow:hidden}
+.ids div{padding:1.3mm 2mm;border-right:.2mm solid #d7deea;border-bottom:.2mm solid #d7deea;background:#f6f8fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ids div:nth-child(3n){border-right:0}.ids div:nth-last-child(-n+3){border-bottom:0}
+.ids span{color:#5b6782;font-weight:600}.ids b{color:#0b1a3a;margin-left:1mm}
+.tc{width:100%;border-collapse:collapse;font-size:.9em}
+.tc td{padding:1.05mm 1.6mm;vertical-align:top;border-bottom:.2mm solid #e1e6ef;line-height:1.32}
+.tc td.n{width:7mm;text-align:center;font:700 .92em ${SANS};color:#1b2f5b}
+.tc td.l{width:47%;color:#22304d}
+.tc td.vv{font:700 .97em ${SANS};color:#0b1a3a}
+.tc td.vv i{font-style:normal;font-weight:500;color:#5b6782;font-size:.88em}
+.tc tr:nth-child(even) td{background:#fafbfd}
+.sj{display:flex;flex-wrap:wrap;gap:.6mm 4.5mm}
+.sj span{white-space:nowrap}
+.sj span:before{content:attr(data-n) ". ";color:#7a869e;font-weight:600}
+.decl{font-size:.84em;line-height:1.5;margin:2.6mm 0 0;text-align:justify;color:#22304d;font-style:italic}
+.dt{width:100%;border-collapse:collapse;font-size:.95em;margin:1mm 0 3.4mm}
+.dt th{background:#1b2f5b;color:#fff;font:700 .8em ${SANS};text-align:left;padding:1.9mm 2.2mm;letter-spacing:.03em}
+.dt td{border:.25mm solid #c5cddc;padding:2.1mm 2.3mm;vertical-align:top}
+.dt td.k{background:#f4f6fb;width:44%;color:#22304d}
+.dt td.n{width:10mm;text-align:center;color:#1b2f5b;font-weight:700;font-family:${SANS}}
+.dt td.b{font:700 .97em ${SANS};color:#0b1a3a}
+.dt td.r{text-align:right}
+.dt tr.tot td{background:#fbf3d5;font-weight:800;font-family:${SANS}}
+.ln{display:flex;gap:2mm;align-items:baseline;margin:0 0 3.6mm}
+.ln .lk{flex:none;color:#22304d}
+.ln .lv{flex:1;border-bottom:.25mm dotted #7a869e;font:700 .97em ${SANS};color:#0b1a3a;padding:0 1mm;min-height:1.35em}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 7mm}
+.box{border:.35mm solid #1b2f5b;border-radius:1.6mm;padding:2.4mm 4mm .6mm;margin-top:2.4mm;background:#fbfcfe}
+.box .ln{margin-bottom:2.4mm}
+.box h4{margin:0 0 2.2mm;font:800 .8em ${SANS};letter-spacing:.14em;color:#b3202a;text-transform:uppercase}
+.tick{font:600 .93em ${SANS};margin:0 5mm 1.8mm 0;display:inline-flex;align-items:center;gap:1.6mm}
+.tick b{display:inline-block;width:4.2mm;height:4.2mm;border:.3mm solid #1b2f5b;border-radius:.6mm;text-align:center;line-height:3.8mm;font-size:3.4mm;color:#0f7a4a}
+.ach{margin:0 0 3mm;border-top:.25mm solid #c5cddc}
+.ach div{display:grid;grid-template-columns:56mm 1fr;border-bottom:.25mm solid #e1e6ef;padding:1.7mm 0;font-size:.98em;gap:3mm}
+.ach span{color:#5b6782;font:600 .84em ${SANS}}
+.ach b{font-weight:700}
+.toc{text-align:center;font:800 .95em ${SANS};letter-spacing:.16em;text-decoration:underline;text-underline-offset:1.2mm;margin:1mm 0 4mm}
+.small{font-size:.82em;color:#4a5670;line-height:1.5}
+.aw .fr{inset:6mm;border:2.2mm solid #1b2f5b;border-radius:0}
+.aw .fr:before{inset:1.4mm;border:.6mm solid #c9a227}
+.aw .fr:after{content:"";position:absolute;inset:3.3mm;border:.25mm solid #c9a227}
+.aw .cn{width:16mm;height:16mm}.aw .cn.a{left:11mm;top:11mm}.aw .cn.b{right:11mm;top:11mm}.aw .cn.c{left:11mm;bottom:11mm}.aw .cn.d{right:11mm;bottom:11mm}
+.aw .in{inset:15mm 20mm 12mm;align-items:center;text-align:center}
+.aw .ah{display:flex;align-items:center;gap:5mm;justify-content:center}
+.aw .ah img{width:21mm;height:21mm;object-fit:contain}
+.aw .sn{font-size:1.85em}
+.aw .ad{font-size:.72em}
+.aw .big{font:700 5.2em/1 ${SERIF};letter-spacing:.12em;margin-top:auto;color:#b48a17;text-shadow:0 .4mm 0 #e9d48c;padding-left:.12em}
+.aw .of{font:800 1.2em ${SANS};letter-spacing:.5em;color:#b3202a;margin:1.4mm 0 4mm;padding-left:.5em}
+.aw .pre{font:italic 1.3em ${SERIF};color:#3a4660}
+.aw .nm{font:italic 700 2.9em/1.15 ${SERIF};color:#13234a;margin:2mm 0 1mm;padding:0 12mm 1.6mm;border-bottom:.5mm solid #c9a227;min-width:150mm}
+.aw .tx{font:1.25em/1.85 ${SERIF};color:#22304d;max-width:228mm;margin-top:3mm}
+.aw .tx b{color:#0b1a3a}
+.aw .medal{position:absolute;right:19mm;top:17mm;width:27mm;height:auto}
+.aw .medal.l{right:auto;left:19mm}
+.aw .sg{width:100%;padding-top:8mm}.aw .sg .s{max-width:64mm}`;
+const FIT_JS=`function fit(){var a=document.querySelectorAll('.in');for(var i=0;i<a.length;i++){var el=a[i],s=parseFloat(el.getAttribute('data-fs')||'11'),n=0;el.style.fontSize=s+'pt';while(el.scrollHeight>el.clientHeight+1&&n<70){s-=.2;el.style.fontSize=s+'pt';n++}}}`;
+const MEDAL=`<svg viewBox="0 0 60 84" xmlns="http://www.w3.org/2000/svg"><path d="M14 0h12l8 30H22z" fill="#1b2f5b"/><path d="M46 0H34l-8 30h12z" fill="#b3202a"/><circle cx="30" cy="54" r="26" fill="#c9a227"/><circle cx="30" cy="54" r="20.5" fill="#e3c35a" stroke="#a27a0e" stroke-width="1.5"/><path d="M30 40l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2L30 61l-8.2 4.4 1.6-9.2-6.7-6.5 9.2-1.3z" fill="#fff8de" stroke="#a27a0e" stroke-width="1"/></svg>`;
+const t_=x=>{x=x==null?'':String(x).trim();return x?esc(x):'<span class="bl"></span>'};
+const V=(x,w)=>{x=x==null?'':String(x).trim();return x?`<span class="v${x.length<=26?' nw':''}">${esc(x)}</span>`:`<span class="bl"${w?` style="min-width:${w}mm"`:''}></span>`};
+function head(){const s=SET().school;return `<div class="hd"><img src="${LOGO}" alt=""><div class="c"><div class="sn">${esc(s.name)}</div>${s.motto?`<div class="mo">Motto: ${esc(s.motto)}</div>`:''}<div class="ad">${esc(s.address)}</div><div class="af">Affiliated to ${esc(s.board||'CBSE, New Delhi')}${s.affNo?' &nbsp;|&nbsp; Affiliation No.: '+esc(s.affNo):''}${s.code?' &nbsp;|&nbsp; School Code: '+esc(s.code):''}</div><div class="ad">${[s.udise?'UDISE Code: '+esc(s.udise):'',s.email?'Email: '+esc(s.email):'',s.phone?'Phone: '+esc(s.phone):''].filter(Boolean).join(' &nbsp;|&nbsp; ')}</div></div><span></span></div><div class="rule"></div>`}
+const ttl=(t,sub)=>`<div class="tl"><span>${esc(t)}</span></div>${sub?`<div class="tls">${esc(sub)}</div>`:''}`;
+const meta=(r,lab)=>`<div class="mt"><span>${lab||'Ref. No.'}: <b>${r.ref?esc(r.ref):'……………………'}</b></span><span>Date: <b>${r.data.issueDate?fd(r.data.issueDate):'……/……/20……'}</b></span></div>`;
+const prin=()=>SET().principal?esc(SET().principal):'';
+function sigs(list,seal){const it=list.map(x=>`<div class="s">${esc(x[0])}<small>${x[1]||'&nbsp;'}</small></div>`);if(seal)it.splice(it.length-1,0,'<div class="seal">SCHOOL SEAL</div>');return `<div class="sg">${it.join('')}</div>`}
+const foot=r=>`<div class="ft"><span>Issued on the basis of school records. Not valid without the Principal's signature and the school seal. Any overwriting makes it invalid.</span><span>${r.ref?esc(r.ref):''}</span></div>`;
+const photo=d=>d.photo&&d.photo.indexOf('data:')===0?`<div class="ph has"><img src="${d.photo}" alt=""></div>`:(d.photoBox===false?'':`<div class="ph">Affix recent passport-size photograph<br>(attested by the Principal)</div>`);
+const PSIG=()=>['Principal',prin()||'St. James H.S. School'];
+function nameLine(d,p){return `${p.ttl?p.ttl+' ':''}${V(up(d.name),60)}`}
+function parents(d,p){const f=d.father,m=d.mother;if(f&&m)return `${p.child} of Shri ${V(f)} and Smt. ${V(m)}`;if(f)return `${p.child} of ${V(f)}`;return `${p.child} of ${V('',55)}`}
+function admDob(d,p){return `${p.His} Admission No. is ${V(d.adm,22)} and ${p.his} date of birth as per the school Admission &amp; Withdrawal Register is ${V(fd(d.dob),26)}${d.dob?` (${esc(dateWords(d.dob))})`:''}.`}
+function promo(d){if(d.promoted==='Yes'&&d.promClass)return `Yes, to Class ${esc(d.promClass)} (${esc(clsWords(d.promClass))})`;return t_(d.promoted)}
+
+const R={
+ tc(d,r){const subj=(d.subjects||[]).filter(Boolean),row=(n,l,v)=>`<tr><td class="n">${n}</td><td class="l">${l}</td><td class="vv">${v}</td></tr>`;
+  return {fs:10.6,html:head()+ttl('Transfer Certificate','(As per the Examination Bye-Laws of the Central Board of Secondary Education, New Delhi)')+
+  `<div class="ids"><div><span>Sr. No.:</span><b>${t_(d.srNo||r.serial)}</b></div><div><span>Book No.:</span><b>${t_(d.bookNo)}</b></div><div><span>Admission No.:</span><b>${t_(d.adm)}</b></div><div><span>APAAR ID:</span><b>${t_(d.apaar)}</b></div><div><span>PEN No.:</span><b>${t_(d.pen)}</b></div><div><span>UDISE Code:</span><b>${t_(SET().school.udise)}</b></div></div>`+
+  `<table class="tc">${[
+   row(1,'Name of the Student',t_(up(d.name))),row(2,"Mother's Name",t_(d.mother)),row(3,"Father's / Guardian's Name",t_(d.father)),
+   row(4,'Date of birth (in Christian Era) according to Admission &amp; Withdrawal Register',d.dob?`${fd(d.dob)}<br><i>(in words)</i> ${esc(dateWords(d.dob))}`:t_()),
+   row(5,'Whether the candidate belongs to SC / ST / OBC &nbsp;•&nbsp; Nationality',`${t_(d.category)} &nbsp;<i>•</i>&nbsp; ${t_(d.nationality)}`),
+   row(6,'Date of first admission in the school with class',`${t_(fd(d.doaDate))}${d.doaClass?` &nbsp;<i>Class</i> ${esc(d.doaClass)}`:''}`),
+   row(7,'Class &amp; year in which the pupil last studied (in figures &amp; words)',d.lastClass?`${esc(d.lastClass)} (${esc(clsWords(d.lastClass))})${d.lastYear?` &nbsp;<i>Year</i> ${esc(d.lastYear)}`:''}`:t_()),
+   row(8,'School / Board Examination last taken with result',t_(d.lastExam)),row(9,'Whether failed, if so once / twice in the same class',t_(d.failed)),
+   row(10,'Subjects studied',subj.length?`<div class="sj">${subj.map((s,i)=>`<span data-n="${i+1}">${esc(s)}</span>`).join('')}</div>`:t_()),
+   row(11,'Whether qualified for promotion to the higher class; if so, to which class (in figures &amp; words)',promo(d)),
+   row(12,"Date of pupil's last attendance at school",t_(fd(d.lastAttend))),row(13,'Month up to which the pupil has paid school dues',t_(monthText(d.duesUpto))),
+   row(14,'Any fee concession availed of; if so, the nature of such concession',t_(d.concession)),
+   row(15,'Total No. of working days in the academic session &nbsp;•&nbsp; Total No. of days present',`${t_(d.workDays)} &nbsp;<i>•</i>&nbsp; ${t_(d.presentDays)}`),
+   row(16,'Whether NCC Cadet / Boy Scout / Girl Guide (details may be given)',t_(d.ncc)),row(17,'Whether the school is under Govt. / Minority / Independent category',t_(d.schoolCat)),
+   row(18,'Games played or co-curricular activities in which the pupil usually took part (mention achievement level therein)',t_(d.games)),
+   row(19,'General conduct',t_(d.conduct)),row(20,'Reasons for leaving the school',t_(d.reason)),
+   row(21,'Date of application for the certificate &nbsp;•&nbsp; Date of issue of the certificate',`${t_(fd(d.appDate))} &nbsp;<i>•</i>&nbsp; ${t_(fd(d.issueDate))}`),
+   row(22,'Any other remarks',t_(d.remarks))].join('')}</table>`+
+  `<p class="decl">I hereby declare that the above information, including the Name of the Candidate, Date of Birth, Father's / Guardian's Name and Mother's Name, furnished above is correct as per school records.</p>`+
+  sigs([['Class Teacher'],['Checked by','(Full name &amp; designation)'],PSIG()],true)+foot(r)}},
+
+ tcapp(d,r){const rs=d.reasons||[],of=d.office||[],tk=(on,l)=>`<span class="tick"><b>${on?'✓':''}</b>${esc(l)}</span>`,L=(k,v,w)=>`<div class="ln"${w?` style="${w}"`:''}><span class="lk">${k}</span><span class="lv">${v?esc(v):''}</span></div>`;
+  return {fs:10.6,html:head()+ttl('TC Application Form','School Transfer Certificate (TC) Application Form')+
+  `<div class="mt"><span>Application No.: <b>${r.ref?esc(r.ref):'……………………'}</b></span><span>Application Date: <b>${d.appDate?fd(d.appDate):'……/……/20……'}</b></span></div>`+
+  `<div class="box" style="margin-top:0"><h4>Student details</h4>${L('1. Full name of the student:',up(d.name))}${L("2. Father's name:",d.father)}${L("3. Mother's name:",d.mother)}`+
+  `<div class="cols">${L('4. Date of birth (DD-MM-YYYY):',fd(d.dob))}${L('5. Class &amp; Section:',[d.cls,d.sec].filter(Boolean).join(' – '))}${L('6. Roll No.:',d.roll)}${L('7. Admission No.:',d.adm)}${L('8. Academic year:',d.acYear)}${L('9. Last date of attendance:',fd(d.lastAttend))}${L('10. Fee paid up to:',monthText(d.feeUpto))}${L('11. Contact No.:',d.contact)}</div></div>`+
+  `<div class="box"><h4>Reason for transfer (tick applicable)</h4>${['Family Relocation','Change of School','Completion of the school Course','Other'].map(x=>tk(rs.includes(x),x)).join('')}${L('Other (specify):',d.reasonOther)}</div>`+
+  `<div class="box"><h4>Undertaking by parent / guardian</h4><p class="p ni" style="line-height:1.6;font-size:.98em">I hereby declare that all the information provided is correct, and I request the school authorities to issue a Transfer Certificate for my child. I confirm that all dues (fees, books, uniforms, etc.) have been cleared.</p>`+
+  `<div class="cols">${L('Parent / guardian name:',d.parentName)}${L('Contact No.:',d.contact)}</div><div class="cols" style="margin:5mm 0 2mm"><span></span><div class="s" style="border-top:.3mm solid #1d2638;text-align:center;font:700 .82em ${SANS};padding-top:1.4mm">Signature of Parent / Guardian</div></div></div>`+
+  `<div class="box" style="background:#fffaf0;border-color:#c9a227"><h4>School administration use</h4><div class="cols"><div>${['Fees Cleared','Library Books Returned','Other Dues Cleared','NOC Issued'].map(x=>`<div>${tk(of.includes(x),x)}</div>`).join('')}</div>`+
+  `<div class="small"><b>Instructions for submission</b><br>1. Submit this form to the school office.<br>2. Attach necessary documents (if required).<br>3. Allow 2 working days for processing.</div></div>${L('Date of TC issue:',fd(d.tcIssueDate),'margin-top:3mm')}</div>`+
+  sigs([['Office Assistant'],['Approved by Principal','Signature &amp; Seal']],true)+foot(r)}},
+
+ nodues(d,r){const p=PR(d.gender),dp=d.depts&&d.depts.length?d.depts:DEPTS.map(n=>({n,s:'',m:''}));
+  return {fs:11.6,html:head()+ttl('No Dues Certificate')+meta(r)+
+  `<p class="p">Certified that ${nameLine(d,p)}, ${parents(d,p)}, of Class ${V(d.cls,12)} Section ${V(d.sec,10)}, Roll No. ${V(d.roll,10)}, Admission No. ${V(d.adm,20)}, has no dues pending with the following departments of the school:</p>`+
+  `<table class="dt"><tr><th style="width:10mm">S.No.</th><th>Department</th><th style="width:26mm">Status</th><th style="width:38mm">Remarks</th><th style="width:34mm">Signature &amp; date</th></tr>${dp.map((x,i)=>`<tr><td class="n">${i+1}</td><td>${esc(x.n)}</td><td class="b">${esc(x.s||'')}</td><td>${esc(x.m||'')}</td><td></td></tr>`).join('')}</table>`+
+  `<p class="p ni">The student has cleared all dues and may be issued the ${d.purpose?V(d.purpose):'Transfer Certificate'}.</p>`+sigs([['Accountant'],PSIG()],true)+foot(r)}},
+
+ character(d,r){const p=PR(d.gender);
+  const ex=d.exam?` ${p.He} passed the ${V(d.exam)} examination conducted by the Central Board of Secondary Education, New Delhi in the year ${V(d.examYear,16)}${d.examRoll?` under Roll No. ${V(d.examRoll)}`:''}.`:'';
+  return {fs:12,html:head()+ttl('Character Certificate')+meta(r)+`<div class="bd">`+photo(d)+
+  `<p class="p">This is to certify that ${nameLine(d,p)}, ${parents(d,p)}, was a bonafide student of this school from ${V(d.fromYear,18)} to ${V(d.toYear,18)}${d.lastClass?` and studied up to Class ${V(d.lastClass)}`:''}.${ex}</p>`+
+  `<p class="p">${admDob(d,p)}</p>`+
+  `<p class="p">To the best of my knowledge, ${p.he} bears a <b>${esc((d.conduct||'good').toLowerCase())} moral character</b>. ${p.He} was regular, disciplined and obedient, and was not involved in any activity against the discipline of the school or the law of the land.${d.purpose?` This certificate is issued for the purpose of ${V(d.purpose)}.`:''}</p>`+
+  `<p class="p">I wish ${p.him} every success in life.</p></div>`+sigs([['Class Teacher'],PSIG()],true)+foot(r)}},
+
+ testimonial(d,r){const p=PR(d.gender),A=[['Academic record',d.academic],['Positions held',d.positions],['Sports &amp; games',d.sports],['Co-curricular &amp; cultural',d.cocur],['NCC / Scouts &amp; Guides / Clubs',d.ncc]];
+  return {fs:11,html:head()+ttl('Testimonial')+meta(r)+`<div class="bd">`+photo(d)+
+  `<p class="p">It gives me great pleasure to certify that ${nameLine(d,p)}, ${parents(d,p)}, was a student of this school from Class ${V(d.fromClass,12)} (${V(d.fromYear,14)}) to Class ${V(d.toClass,12)} (${V(d.toYear,14)}). ${admDob(d,p)}</p>`+
+  `</div>`+(d.exam?`<p class="p">${p.He} passed the ${V(d.exam)} examination of the Central Board of Secondary Education, New Delhi in the year ${V(d.examYear,14)}${d.score?`, securing ${V(d.score)}`:''}${d.stream?` in the ${V(d.stream)} stream`:''}.</p>`:'')+
+  `<p class="p ni" style="margin-bottom:1.6mm"><b>During ${p.his} stay in this school:</b></p><div class="ach">${A.map(a=>`<div><span>${a[0]}</span><b>${a[1]?esc(a[1]):'<span class="bl" style="min-width:90mm"></span>'}</b></div>`).join('')}</div>`+
+  `<p class="p">${p.He} is sincere, hardworking, disciplined and well-behaved, and bears a <b>${esc((d.conduct||'good').toLowerCase())} moral character</b>. I recommend ${p.him} for ${V(d.recommend,50)} and wish ${p.him} every success in all future endeavours.</p>`+
+  sigs([['Class Teacher'],PSIG()],true)+foot(r)}},
+
+ bonafide(d,r){const p=PR(d.gender);
+  return {fs:12,html:head()+ttl('Bonafide Certificate')+meta(r)+`<div class="bd">`+photo(d)+
+  `<p class="p">This is to certify that ${nameLine(d,p)}, ${parents(d,p)}${d.address?`, residing at ${V(d.address)}`:''}, is a bonafide student of this school, studying in Class ${V(d.cls,12)} Section ${V(d.sec,10)}${d.roll?` (Roll No. ${V(d.roll)})`:''} during the academic session ${V(d.session,22)}.</p>`+
+  `<p class="p">${admDob(d,p)}</p><p class="p">To the best of my knowledge, ${p.he} bears a good moral character. This certificate is issued on ${p.his} request for the purpose of ${V(d.purpose,60)} only.</p>`+
+  `<p class="p ni small" style="font-style:italic">Note: This certificate is valid for the current academic session only.</p></div>`+sigs([['Class Teacher'],PSIG()],true)+foot(r)}},
+
+ leaving(d,r){const p=PR(d.gender),row=(n,k,v)=>`<tr><td class="n">${n}</td><td class="k">${k}</td><td class="b">${v}</td></tr>`;
+  return {fs:11.4,html:head()+ttl('School Leaving Certificate')+meta(r)+
+  `<p class="p">Certified that ${nameLine(d,p)}, ${parents(d,p)}, was a student of this school. ${p.His} particulars as per the school records are given below:</p>`+
+  `<table class="dt">${[row(1,'Admission No.',t_(d.adm)),row(2,'Date of birth (in figures &amp; words)',d.dob?`${fd(d.dob)}<br><span style="font-weight:500">${esc(dateWords(d.dob))}</span>`:t_()),row(3,'Date of admission &amp; class',`${t_(fd(d.doaDate))}${d.doaClass?' &nbsp;– Class '+esc(d.doaClass):''}`),row(4,'Date of leaving',t_(fd(d.leaveDate))),
+   row(5,'Class at the time of leaving',d.lastClass?`${esc(d.lastClass)} (${esc(clsWords(d.lastClass))})`:t_()),row(6,'Last examination &amp; result',t_(d.lastExam)),row(7,'All school dues cleared',t_(d.dues)),row(8,'Conduct &amp; character',t_(d.conduct)),row(9,'Reason for leaving',t_(d.reason)),row(10,'Remarks',t_(d.remarks))].join('')}</table>`+
+  `<p class="p">${p.He} has left the school with a clean record. I wish ${p.him} every success in life.</p>`+sigs([['Class Teacher'],['Checked by'],PSIG()],true)+foot(r)}},
+
+ dob(d,r){const p=PR(d.gender),row=(n,k,v)=>`<tr><td class="n">${n}</td><td class="k">${k}</td><td class="b">${v}</td></tr>`;
+  return {fs:11.8,html:head()+ttl('Date of Birth Certificate')+meta(r)+
+  `<p class="p">Certified that the following particulars have been extracted from the Admission &amp; Withdrawal Register maintained by the school:</p>`+
+  `<table class="dt">${[row(1,'Name of the student',t_(up(d.name))),row(2,"Father's / Guardian's name",t_(d.father)),row(3,"Mother's name",t_(d.mother)),row(4,'Admission No.',t_(d.adm)),row(5,'Date of admission &amp; class',`${t_(fd(d.doaDate))}${d.doaClass?' &nbsp;– Class '+esc(d.doaClass):''}`),
+   row(6,'Date of birth (in figures)',t_(fd(d.dob))),row(7,'Date of birth (in words)',t_(dateWords(d.dob))),row(8,'Present class / date of leaving',t_(d.nowClass))].join('')}</table>`+
+  `<p class="p">This certificate is issued on the request of the parent / guardian${d.purpose?` for the purpose of ${V(d.purpose)}`:''}.</p>`+sigs([['Office Assistant','(Admission Register)'],PSIG()],true)+foot(r)}},
+
+ fee(d,r){const p=PR(d.gender),rows=(d.fees||[]).filter(x=>x&&(x.h||x.a)),tot=rows.reduce((s,x)=>s+(+x.a||0),0);
+  return {fs:11.6,html:head()+ttl('Fee Certificate')+meta(r)+
+  `<p class="p">Certified that Shri / Smt. ${V(d.payer,55)}, parent / guardian of ${nameLine(d,p)}, studying in Class ${V(d.cls,12)} Section ${V(d.sec,10)} (Admission No. ${V(d.adm,18)}), has paid the following fees to the school for the academic session ${V(d.session,20)}:</p>`+
+  `<table class="dt"><tr><th style="width:12mm">S.No.</th><th>Fee head</th><th style="width:38mm">Period</th><th style="width:34mm;text-align:right">Amount (₹)</th></tr>${(rows.length?rows:FEE_HEADS.map(h=>({h}))).map((x,i)=>`<tr><td class="n">${i+1}</td><td>${esc(x.h||'')}</td><td>${esc(x.p||'')}</td><td class="b r">${x.a?Number(x.a).toLocaleString('en-IN'):''}</td></tr>`).join('')}<tr class="tot"><td></td><td>TOTAL</td><td></td><td class="r">${tot?'₹ '+tot.toLocaleString('en-IN'):''}</td></tr></table>`+
+  `<p class="p ni">Amount in words: ${tot?`<b>Rupees ${esc(inWords(tot))} only</b>`:'<span class="bl" style="min-width:120mm"></span>'}.</p><p class="p ni">Receipt Nos.: ${V(d.receipts,110)}</p>`+
+  `<p class="p ni">This certificate is issued on request${d.purpose?` for the purpose of ${V(d.purpose)}`:''}.</p>`+sigs([['Accountant'],PSIG()],true)+foot(r)}},
+
+ experience(d,r){const p=PR(d.gender),nm=`${d.ttl?esc(d.ttl)+' ':''}${V(up(d.staffName),60)}`,still=!d.toDate;
+  return {fs:12,html:head()+ttl(still?'Service Certificate':'Experience Certificate')+meta(r)+`<div class="toc">TO WHOM IT MAY CONCERN</div>`+
+  `<p class="p">This is to certify that ${nm}${d.relName?`, ${esc(d.relType||p.so)} ${V(d.relName)}`:''}, ${still?'has been working':'was employed'} in this school as ${V(d.designation,40)} ${still?'since':'from'} ${V(fdl(d.fromDate),34)}${still?'':` to ${V(fdl(d.toDate),34)}`}.</p>`+
+  `<p class="p">During this period, ${p.he} taught ${V(d.subj,50)} to Classes ${V(d.classes,30)}.${d.qual?` ${p.His} qualification as per school records is ${V(d.qual)}.`:''}</p>`+
+  `<p class="p">${p.He} ${still?'is':'was'} found sincere, punctual, hardworking and dedicated to ${p.his} duties. ${p.His} conduct and character during the period of service ${still?'are':'were'} <b>${esc((d.conduct||'good').toLowerCase())}</b>.</p>`+
+  (still?`<p class="p">This certificate is issued on ${p.his} request.</p>`:`<p class="p">${p.He} left the school ${V(d.leaveReason||'on own accord')}. We wish ${p.him} every success in all future endeavours.</p>`)+
+  sigs([['Office'],PSIG()],true)+foot(r)}},
+
+ merit(d,r){const s=SET().school;
+  return {land:1,fs:11,html:`${MEDAL.replace('<svg','<svg class="medal"')}${MEDAL.replace('<svg','<svg class="medal l"')}<div class="ah"><img src="${LOGO}" alt=""><div><div class="sn">${esc(s.name)}</div><div class="ad">${esc(s.address)} &nbsp;|&nbsp; Affiliated to ${esc(s.board)} · No. ${esc(s.affNo)}</div></div></div>`+
+  `<div class="big">CERTIFICATE</div><div class="of">OF MERIT</div><div class="pre">This certificate is proudly presented to</div><div class="nm">${d.name?esc(d.name):'&nbsp;'}</div>`+
+  `<div class="tx">of Class ${V(d.cls,14)}${d.sec?` Section ${V(d.sec)}`:''}${d.house?`, <b>${esc(d.house)}</b> House`:''}, for securing the <b>${d.position?esc(d.position):'<span class="bl"></span>'}</b> position in ${V(d.event,70)}${d.level?` (${esc(d.level)})`:''} held on ${V(fdl(d.eventDate),34)}.<br>We congratulate ${PR(d.gender).him} on this achievement.</div>`+
+  sigs([[d.sig2||'Class Teacher'],[d.sig1||'Event In-charge'],PSIG()],false)+`<div class="ft" style="width:100%"><span>${esc(r.ref||'')}</span><span>Date: ${fd(d.issueDate)}</span></div>`}},
+
+ participation(d,r){const s=SET().school;
+  return {land:1,fs:11,html:`${MEDAL.replace('<svg','<svg class="medal"')}${MEDAL.replace('<svg','<svg class="medal l"')}<div class="ah"><img src="${LOGO}" alt=""><div><div class="sn">${esc(s.name)}</div><div class="ad">${esc(s.address)} &nbsp;|&nbsp; Affiliated to ${esc(s.board)} · No. ${esc(s.affNo)}</div></div></div>`+
+  `<div class="big">CERTIFICATE</div><div class="of">OF PARTICIPATION</div><div class="pre">This certificate is awarded to</div><div class="nm">${d.name?esc(d.name):'&nbsp;'}</div>`+
+  `<div class="tx">of Class ${V(d.cls,14)}${d.sec?` Section ${V(d.sec)}`:''}${d.house?`, <b>${esc(d.house)}</b> House`:''}, for participating in ${V(d.event,70)} held on ${V(fdl(d.eventDate),34)} at ${V(d.venue,40)}.<br>We appreciate the enthusiasm and the spirit shown.</div>`+
+  sigs([[d.sig2||'Class Teacher'],[d.sig1||'Event In-charge'],PSIG()],false)+`<div class="ft" style="width:100%"><span>${esc(r.ref||'')}</span><span>Date: ${fd(d.issueDate)}</span></div>`}},
+
+ custom(d,r){const p=PR(d.gender),tok={name:d.name?up(d.name):'',father:d.father,mother:d.mother,dob:fd(d.dob),dobw:dateWords(d.dob),adm:d.adm,cls:d.cls,sec:d.sec,session:S.session,school:SET().school.name,ttl:p.ttl,he:p.he,He:p.He,his:p.his,His:p.His,him:p.him,child:p.child,Child:p.Child};
+  const body=String(d.body||'').split(/\n{2,}|\r\n\r\n/).map(par=>esc(par).replace(/\{(\w+)\}/g,(m,k)=>k in tok?(tok[k]?`<span class="v">${esc(tok[k])}</span>`:'<span class="bl"></span>'):m).replace(/\n/g,'<br>'));
+  return {fs:12,html:head()+ttl(d.title||'Certificate')+meta(r)+`<div class="bd">`+(d.photo?photo(d):'')+body.map(b=>`<p class="p">${b}</p>`).join('')+`</div>`+sigs([['Class Teacher'],PSIG()],true)+foot(r)}}
+};
+function pageHtml(r,opt){opt=opt||{};const fn=R[r.type];if(!fn)return'';const o=fn(r.data||{},r);
+ const stamp=r.status==='cancelled'?'CANCELLED':opt.dup?'DUPLICATE':'';
+ return `<section class="pg${o.land?' land aw':''}"><div class="fr"></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>${SET().watermark!==false?`<div class="wm" style="background-image:url('${LOGO}')"></div>`:''}${stamp?`<div class="stamp">${stamp}</div>`:''}<div class="in" data-fs="${o.fs||11}">${o.html}</div></section>`}
+function docHtml(title,pages,land,mode){
+ const tail=mode==='print'?`window.onload=function(){fit();setTimeout(function(){fit();window.print()},800)};`:mode==='preview'?`function z(){var p=document.querySelector('.pg');if(!p)return;var w=p.offsetWidth+24;document.body.style.zoom=Math.min(1,(window.innerWidth)/w)}window.onload=function(){fit();z();setTimeout(function(){fit();z()},600)};window.onresize=z;`:`window.onload=function(){fit()};`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,700&display=swap" rel="stylesheet"><style>@page{size:A4 ${land?'landscape':'portrait'};margin:0}${CERT_CSS}</style></head><body>${pages}<script>${FIT_JS}${tail}<\/script></body></html>`}
+const framed=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+function saveFile(name,data,mime){try{const b=data instanceof Blob?data:new Blob([data],{type:mime||'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);return true}catch(e){toast('Saving files is not possible here');return false}}
+function printHtml(title,html){
+ if(!framed){try{const u=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(u,'_blank');if(w){setTimeout(()=>URL.revokeObjectURL(u),120000);return}}catch(e){}}
+ const f=$('#pf');f.srcdoc=html.replace(/window\.onload=function\(\)\{fit\(\);setTimeout\(function\(\)\{fit\(\);window\.print\(\)\},800\)\};/,'window.onload=function(){fit()};');
+ f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){saveFile(title.replace(/[^\w\- ]+/g,'_')+'.html',html)}},700)}}
+function printRecords(list,opt){opt=opt||{};if(!list.length)return;const land=!!(TYPES[list[0].type]&&TYPES[list[0].type].land);
+ printHtml(list.length>1?`${tname(list[0].type)} (${list.length})`:`${tname(list[0].type)} ${list[0].ref||''}`,docHtml('Certificates',list.map(r=>pageHtml(r,opt)).join(''),land,'print'))}
+
+/* =====================================================================
+   DATA: Firebase (online + offline cache) — or this device only
+   ===================================================================== */
+const LSK='sjs-cert-local';
+const who=()=>S.user?(S.user.displayName||S.user.email||'Staff'):'This device';
+const newId=t=>t+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===undefined?null:v));
+function localDb(){const L=lsGet(LSK)||{};L.records=L.records||{};return L}
+function saveRecord(r){r.updatedAt=Date.now();r.updatedBy=who();
+ if(S.mode==='cloud'){S.fs.collection('cert_records').doc(r.id).set(strip(r)).catch(e=>toast('Not saved: '+(e.code==='permission-denied'?'no permission (check the Firestore rules)':e.message),5000))}
+ else{const L=localDb();L.records[r.id]=strip(r);lsSet(LSK,L);S.records=Object.values(L.records);soft()}}
+function deleteRecord(id){if(S.mode==='cloud')return S.fs.collection('cert_records').doc(id).delete().catch(e=>toast('Not deleted: '+e.message));const L=localDb();delete L.records[id];lsSet(LSK,L);S.records=Object.values(L.records);soft()}
+function saveSettings(){if(S.mode==='cloud'){S.fs.doc('cert_settings/main').set(strip(S.settings)).then(()=>{},e=>toast('Settings not saved: '+e.message,5000))}else{const L=localDb();L.settings=strip(S.settings);lsSet(LSK,L)}soft()}
+function setSync(t,cls){const s=$('#sync');if(!s)return;s.textContent=t;s.className='sync'+(cls?' '+cls:'')}
+function stopSubs(){S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];S.records=[];S.cloudReady=false}
+function startSubs(){const fs=S.fs;setSync('Connecting…');
+ S.unsubs.push(fs.collection('cert_records').onSnapshot({includeMetadataChanges:true},snap=>{
+  S.records=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));const m=snap.metadata;if(!m.fromCache)S.cloudReady=true;
+  setSync(m.hasPendingWrites?'Saving…':m.fromCache?'Offline · will save':'Online · saved',m.hasPendingWrites||m.fromCache?'warn':'on');soft()},
+  e=>{setSync('Not connected');if(e.code==='permission-denied')gate('error','Firebase refused to open the certificate records. The Admin must add the Certificates part to the Firestore rules (Settings → Firestore rules).');else toast('Firebase: '+e.message)}));
+ S.unsubs.push(fs.doc('cert_settings/main').onSnapshot(d=>{if(d.exists){S.settings=merged(d.data());soft()}},()=>{}));
+ addEventListener('online',()=>setSync('Reconnecting…','warn'));addEventListener('offline',()=>setSync('Offline · will save','warn'))}
+function uploadLocal(){const L=localDb(),rs=Object.values(L.records);if(!rs.length||S.mode!=='cloud')return;
+ rs.forEach(r=>S.fs.collection('cert_records').doc(r.id).set(strip(r)).catch(()=>{}));L.records={};lsSet(LSK,L);toast(`Uploaded ${rs.length} certificate(s) saved on this device`,4000)}
+function startLocal(){S.mode='local';const L=localDb();S.settings=merged(L.settings);S.records=Object.values(L.records);S.isAdmin=true;S.canSet=true;S.roleName='This device';
+ if(!S.session)S.session=S.settings.current;gate('ok');setSync('This device only','warn');render()}
+
+/* ---------- numbering ---------- */
+function nextSerial(type,sess,extra){let m=0;S.records.forEach(r=>{if(r.type===type&&r.session===sess&&+r.serial>m)m=+r.serial});return m+1+(extra||0)}
+const makeRef=(type,sess,n)=>`${SET().prefix||'SJS'}/${TYPES[type].code}/${sess}/${pad(n,3)}`;
+const inSess=r=>!S.session||S.session==='ALL'||r.session===S.session;
+const live=r=>r.status!=='cancelled';
+function sessions(){const s=new Set([...(SET().sessions||[]),SET().current,sessionOf()]);S.records.forEach(r=>r.session&&s.add(r.session));return [...s].filter(Boolean).sort().reverse()}
+
+/* =====================================================================
+   SCREENS
+   ===================================================================== */
+const IC={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',issue:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',reg:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+ print:'<path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',save:'<path d="M5 3h11l5 5v13H3V3z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',xl:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13l4 5M13 13l-4 5"/>'};
+const ico=(k,s)=>`<svg viewBox="0 0 24 24" width="${s||18}" height="${s||18}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC[k]||''}</svg>`;
+function route(){const h=location.hash.slice(1)||'home';const [a,b]=h.split('/');return {a,b}}
+function go(h){if(location.hash.slice(1)===h)render();else location.hash=h}
+function buildChips(){const r=route().a,tabs=[['home','Home','home'],['issue','Issue','issue'],['records','Records','list'],['register','Register','reg'],['settings','Settings','gear']];
+ $('#chipIn').innerHTML=tabs.map(t=>`<a class="chip${(r===t[0]||(t[0]==='issue'&&r==='edit')||(t[0]==='records'&&r==='rec'))?' on':''}" href="#${t[0]}">${ico(t[2],17)}${t[1]}</a>`).join('')+`<span class="sync" id="sync">…</span>`;
+ if(S.mode==='local')setSync('This device only','warn')}
+function sessSelect(id){return `<select id="${id}">${['ALL',...sessions()].map(s=>`<option value="${s}"${s===S.session?' selected':''}>${s==='ALL'?'All sessions':'Session '+s}</option>`).join('')}</select>`}
+let softT;function soft(){clearTimeout(softT);softT=setTimeout(()=>{const a=route().a;if(a==='issue'&&route().b||a==='edit'){updateHints();return}if(a==='settings'&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('main'))return;render(true)},120)}
+function render(keepScroll){buildChips();const {a,b}=route(),m=$('#main'),y=scrollY;
+ if(a==='issue'&&b&&TYPES[b]){if(!S.draft||S.type!==b||S.editId)startDraft(b);m.innerHTML=formView()}
+ else if(a==='issue'){m.innerHTML=pickView()}
+ else if(a==='edit'){const r=S.records.find(x=>x.id===b);if(!r){m.innerHTML=`<div class="card empty"><b>Certificate not found</b>It may still be loading.</div>`;return}if(S.editId!==b){S.editId=b;S.type=r.type;S.draft=clone(r.data);S.photo=r.data.photo||''}m.innerHTML=formView()}
+ else if(a==='records')m.innerHTML=recordsView();
+ else if(a==='rec')m.innerHTML=recView(b);
+ else if(a==='register')m.innerHTML=registerView();
+ else if(a==='settings')m.innerHTML=settingsView();
+ else m.innerHTML=homeView();
+ wire();if(keepScroll)scrollTo(0,y);else scrollTo(0,0)}
+addEventListener('hashchange',()=>{const {a}=route();if(a!=='issue'&&a!=='edit'){S.editId=null}render()});
+
+/* ---------- home ---------- */
+function homeView(){const rs=S.records.filter(inSess),lv=rs.filter(live),t=todayISO(),ym=t.slice(0,7);
+ const byT={};lv.forEach(r=>byT[r.type]=(byT[r.type]||0)+1);const max=Math.max(1,...Object.values(byT));
+ const recent=[...S.records].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,8);
+ return `<div class="card hero"><img src="${LOGO}" alt=""><div><h1>CERTIFICATES</h1><p>Issue, print and keep the record of every certificate · ${esc(SET().school.name)}</p></div><div class="sess">${sessSelect('sessSel')}</div></div>
+ <div class="kpis"><div class="kpi g"><i>📜</i><b>${lv.length}</b><span>Issued ${S.session==='ALL'?'(all sessions)':'this session'}</span></div><div class="kpi"><i>🗓️</i><b>${lv.filter(r=>(r.data.issueDate||'').slice(0,7)===ym).length}</b><span>This month</span></div><div class="kpi"><i>⚡</i><b>${lv.filter(r=>r.data.issueDate===t).length}</b><span>Today</span></div><div class="kpi"><i>📄</i><b>${byT.tc||0}</b><span>Transfer Certificates</span></div></div>
+ <div class="sec">Issue a certificate</div>${typeGrid(byT)}
+ <div class="two" style="margin-top:14px"><div class="card"><div class="fh" style="margin-bottom:4px"><h2 style="font-size:16px;flex:1">Recently issued</h2><a class="btn sm" href="#records">All records</a></div>${recent.length?`<div class="rows">${recent.map(rowHtml).join('')}</div>`:`<div class="empty"><b>No certificates yet</b>Tap a certificate above to issue the first one.</div>`}</div>
+ <div class="card"><h2 style="font-size:16px;margin-bottom:6px">By type ${S.session==='ALL'?'':'· '+esc(S.session)}</h2><div class="bars">${TYPE_ORDER.filter(k=>byT[k]).map(k=>`<div class="r"><span>${TYPES[k].icon} ${esc(TYPES[k].name.replace('Certificate of ','').replace(' Certificate',''))}</span><span class="t"><i style="width:${Math.round(byT[k]/max*100)}%"></i></span><b>${byT[k]}</b></div>`).join('')||'<div class="empty small">Counts appear here as you issue.</div>'}</div>
+ <div class="sec" style="margin-top:18px">Blank forms</div><div class="acts"><button class="btn sm" data-blank="tcapp">📝 TC Application</button><button class="btn sm" data-blank="nodues">✅ No Dues</button><button class="btn sm" data-blank="tc">📄 Transfer Certificate</button></div></div></div>`}
+function typeGrid(byT){byT=byT||{};return `<div class="types">${TYPE_ORDER.map(k=>`<button class="ty" data-new="${k}"><span class="ic">${TYPES[k].icon}</span><b>${esc(TYPES[k].name)}</b><small>${esc(TYPES[k].desc)}</small>${byT[k]?`<span class="n">${byT[k]}</span>`:''}</button>`).join('')}</div>`}
+function rowHtml(r){const d=r.data||{},cl=[d.cls,d.sec].filter(Boolean).join('-');
+ return `<a class="row" href="#rec/${r.id}"><span class="ic">${TYPES[r.type]?TYPES[r.type].icon:'📄'}</span><span style="min-width:0"><b>${esc(recName(r)||'(no name)')}</b><small>${esc(tname(r.type))} · ${esc(r.ref||'')}${cl?' · Class '+esc(cl):''}${d.adm?' · Adm '+esc(d.adm):''}</small></span><span class="rt">${fd(d.issueDate)}<br>${r.status==='cancelled'?'<span class="badge bad">Cancelled</span>':(r.prints&&r.prints.length?`<span class="badge ok">Printed ${r.prints.length}×</span>`:'<span class="badge gold">Not printed</span>')}</span></a>`}
+function pickView(){return `<div class="card"><div class="fh"><span class="ic">📜</span><div><h2>Issue a certificate</h2><p>Choose the certificate. Every certificate prints on one A4 page.</p></div></div></div><div style="margin-top:14px">${typeGrid()}</div>`}
+
+/* ---------- issue / edit form ---------- */
+function startDraft(type,seed){S.type=type;S.editId=null;const d={};TYPES[type].fields.forEach(f=>{if(f.g||f.def==null)return;d[f.k]=typeof f.def==='function'?f.def():clone(f.def)});
+ S.draft=Object.assign(d,seed||{});S.photo=S.draft.photo||'';S.refEdited=false}
+function fieldHtml(f,v){const id='f_'+f.k,req=f.req?' <span class="rq">*</span>':'',w=f.w?' w2':'',list=typeof f.list==='function'?f.list():f.list,lst=list?` list="dl_${f.k}"`:'';
+ const dl=list?`<datalist id="dl_${f.k}">${list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:'';
+ const lab=(inner,tag)=>`<${tag||'label'} class="f${w}" data-f="${f.k}"><span>${esc(f.l)}${req}</span>${inner}<div class="hint" id="h_${f.k}"></div>${dl}</${tag||'label'}>`;
+ v=v==null?'':v;
+ switch(f.t){
+  case 'date':return lab(`<input id="${id}" type="date" value="${isISO(v)?v:''}">`+(v&&!isISO(v)?`<small class="mut">Imported as “${esc(v)}” – choose the date again</small>`:''));
+  case 'month':return lab(`<input id="${id}" type="month" value="${/^\d{4}-\d{2}$/.test(v)?v:''}">`+(v&&!/^\d{4}-\d{2}$/.test(v)?`<small class="mut">Imported as “${esc(v)}”</small>`:''));
+  case 'num':return lab(`<input id="${id}" type="number" inputmode="numeric" value="${esc(v)}">`);
+  case 'tel':return lab(`<input id="${id}" type="tel" inputmode="tel" value="${esc(v)}">`);
+  case 'sel':{const o=[...f.opts];if(v&&!o.includes(v))o.push(v);return lab(`<select id="${id}">${f.req?'':''}${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${x===''?'—':esc(x)}</option>`).join('')}${!o.includes('')&&!v?'<option value="" selected>Choose…</option>':''}</select>`)}
+  case 'cls':{const o=[...CLASSES];if(v&&!o.includes(v))o.push(v);return lab(`<select id="${id}"><option value="">—</option>${o.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`)}
+  case 'sec':{const o=[...SECTIONS];if(v&&!o.includes(v))o.push(v);return lab(`<select id="${id}"><option value="">—</option>${o.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`)}
+  case 'ta':return lab(`<textarea id="${id}">${esc(v)}</textarea>`);
+  case 'bulk':return lab(`<textarea id="${id}" placeholder="One per line:  Name | Class | Section | House${S.type==='merit'?' | Position':''}&#10;e.g.  Lalramenga | IX | A | David${S.type==='merit'?' | First':''}">${esc(v)}</textarea><small class="mut">If you fill this, one certificate is made for each line (the name above is not needed). All print together.</small>`);
+  case 'subjects':{const a=Array.isArray(v)?v:[];return lab(`<div class="subj">${[0,1,2,3,4,5,6,7].map(i=>`<input data-sub="${i}" class="inp" list="dl_subjects_all" placeholder="${i+1}." value="${esc(a[i]||'')}">`).join('')}</div><datalist id="dl_subjects_all">${SUBJECTS.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`,'div')}
+  case 'chk':{const a=Array.isArray(v)?v:[];return lab(`<div class="chk">${f.opts.map(o=>`<label><input type="checkbox" data-chk="${f.k}" value="${esc(o)}"${a.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`,'div')}
+  case 'depts':{const a=Array.isArray(v)&&v.length?v:DEPTS.map(n=>({n,s:'Cleared',m:''}));return lab(`<table class="tbl" id="deptT"><thead><tr><th>Department</th><th style="width:130px">Status</th><th>Remarks</th><th style="width:40px"></th></tr></thead><tbody>${a.map(deptRow).join('')}</tbody></table><div style="margin-top:8px"><button type="button" class="btn sm" data-addrow="dept">+ Add department</button></div>`,'div')}
+  case 'fees':{const a=Array.isArray(v)&&v.length?v:FEE_HEADS.map(h=>({h,p:'',a:''}));return lab(`<table class="tbl" id="feeT"><thead><tr><th>Fee head</th><th style="width:150px">Period</th><th style="width:130px">Amount (₹)</th><th style="width:40px"></th></tr></thead><tbody>${a.map(feeRow).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:right">Total</td><td id="feeTot">₹ 0</td><td></td></tr></tfoot></table><div style="margin-top:8px"><button type="button" class="btn sm" data-addrow="fee">+ Add fee head</button></div>`,'div')}
+  case 'photo':return lab(`<div class="photo"><div class="pv" id="pv">${S.photo?`<img src="${S.photo}" alt="">`:'No photo'}</div><div class="acts"><button type="button" class="btn sm" data-photo="add">📷 Add / change photo</button>${S.photo?'<button type="button" class="btn sm dan" data-photo="del">Remove</button>':''}<label class="chk" style="width:100%"><label><input type="checkbox" id="photoBox"${S.draft&&S.draft.photoBox===false?'':' checked'}>Print an empty photo box when there is no photo</label></label></div></div>`,'div');
+  default:return lab(`<input id="${id}" type="text" value="${esc(v)}"${lst}${f.up?' style="text-transform:uppercase"':''} autocomplete="off">`)}}
+const deptRow=x=>`<tr><td><input data-dn value="${esc(x.n||'')}"></td><td><select data-ds>${['Cleared','Pending','N.A.',''].map(o=>`<option value="${o}"${(x.s||'')===o?' selected':''}>${o||'—'}</option>`).join('')}</select></td><td><input data-dm value="${esc(x.m||'')}"></td><td><button type="button" class="x" data-delrow>✕</button></td></tr>`;
+const feeRow=x=>`<tr><td><input data-fh value="${esc(x.h||'')}"></td><td><input data-fp value="${esc(x.p||'')}" placeholder="e.g. Apr–Mar"></td><td><input data-fa type="number" inputmode="decimal" value="${esc(x.a||'')}"></td><td><button type="button" class="x" data-delrow>✕</button></td></tr>`;
+function formView(){const t=TYPES[S.type],d=S.draft||{},ed=S.editId?S.records.find(x=>x.id===S.editId):null;
+ const sess=sessionOf(d.issueDate||todayISO()),ref=ed?ed.ref:makeRef(S.type,sess,nextSerial(S.type,sess));
+ return `<div class="card"><div class="fh"><span class="ic">${t.icon}</span><div style="flex:1"><h2>${ed?'Edit – ':''}${esc(t.name)}</h2><p>${ed?'Changes are kept in the history of this certificate.':'Fields with * are needed. Leave a field blank to print a dotted line.'}</p></div>${S.mode==='cloud'&&!['merit','participation','experience'].includes(S.type)?`<button class="btn sm" data-act="pick">${ico('user',17)}Pick student</button>`:''}</div>
+ <div class="fg" style="margin-top:12px"><label class="f"><span>${S.type==='tcapp'?'Application No.':'Ref. No.'}</span><input id="refInp" value="${esc(ref)}"><small class="mut" style="font-weight:600">${ed?'Issued '+fd(ed.data.issueDate)+' by '+esc(ed.createdBy||''):'Numbered automatically for the session – you can change it.'}</small></label></div>
+ <form class="fg" id="frm" autocomplete="off" style="margin-top:6px" onsubmit="return false">${t.fields.map(f=>f.g?`<div class="gh">${esc(f.g)}</div>`:fieldHtml(f,d[f.k])).join('')}</form></div>
+ <div class="bar"><span class="sp">${esc(t.name)}${ed?' · '+esc(ed.ref):''}</span><a class="btn cx" href="${ed?'#rec/'+ed.id:'#issue'}">Cancel</a><button class="btn" data-act="preview">${ico('eye')}Preview</button><button class="btn" data-act="save">${ico('save')}${ed?'Update':'Save'}</button><button class="btn pri" data-act="saveprint">${ico('print')}${ed?'Update & print':'Save & print'}</button></div>`}
+function collect(){const t=TYPES[S.type],d={};
+ for(const f of t.fields){if(f.g)continue;const k=f.k;
+  if(f.t==='subjects'){const a=$$('[data-sub]').map(i=>i.value.trim());while(a.length&&!a[a.length-1])a.pop();d[k]=a}
+  else if(f.t==='chk')d[k]=$$(`[data-chk="${k}"]:checked`).map(i=>i.value);
+  else if(f.t==='depts')d[k]=$$('#deptT tbody tr').map(tr=>({n:tr.querySelector('[data-dn]').value.trim(),s:tr.querySelector('[data-ds]').value,m:tr.querySelector('[data-dm]').value.trim()})).filter(x=>x.n);
+  else if(f.t==='fees')d[k]=$$('#feeT tbody tr').map(tr=>({h:tr.querySelector('[data-fh]').value.trim(),p:tr.querySelector('[data-fp]').value.trim(),a:tr.querySelector('[data-fa]').value.trim()})).filter(x=>x.h||x.a);
+  else if(f.t==='photo'){d.photo=S.photo||'';d.photoBox=$('#photoBox')?$('#photoBox').checked:true}
+  else{const el=$('#f_'+k);if(el){let v=el.value.trim();if(f.up)v=v.toUpperCase();d[k]=v}else if(S.draft&&S.draft[k]!=null)d[k]=S.draft[k]}}
+ return d}
+function updateHints(){if(!$('#frm'))return;const g=k=>{const e=$('#f_'+k);return e?e.value:''},H=(k,t)=>{const e=$('#h_'+k);if(e)e.textContent=t||''};
+ if($('#f_dob'))H('dob',g('dob')?'In words: '+dateWords(g('dob')):'');
+ ['lastClass','promClass'].forEach(k=>{if($('#f_'+k))H(k,g(k)&&clsWords(g(k))?'In words: '+clsWords(g(k)):'')});
+ if($('#f_srNo'))H('srNo',g('srNo')?'':'Blank = automatic ('+nextSerial('tc',sessionOf(g('issueDate')||todayISO()))+')');
+ if($('#feeT')){const tot=$$('[data-fa]').reduce((s,i)=>s+(+i.value||0),0);$('#feeTot').textContent='₹ '+tot.toLocaleString('en-IN')+(tot?' – Rupees '+inWords(tot)+' only':'')}
+ if(!S.editId&&!S.refEdited&&$('#refInp')){const ss=sessionOf(g('issueDate')||todayISO());$('#refInp').value=makeRef(S.type,ss,nextSerial(S.type,ss))}}
+function validate(d){const t=TYPES[S.type],bulk=d.bulk&&d.bulk.trim();$$('.f.err').forEach(e=>e.classList.remove('err'));
+ const miss=t.fields.filter(f=>f.req&&!(bulk&&f.k==='name')&&!(Array.isArray(d[f.k])?d[f.k].length:String(d[f.k]||'').trim()));
+ miss.forEach(f=>{const e=$(`[data-f="${f.k}"]`);if(e)e.classList.add('err')});
+ if(miss.length){toast('Please fill: '+miss.map(f=>f.l).join(', '),4000);const e=$(`[data-f="${miss[0].k}"]`);if(e)e.scrollIntoView({behavior:'smooth',block:'center'});return false}return true}
+function bulkRows(d){const out=[];String(d.bulk||'').split(/\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{const c=l.split('|').map(x=>x.trim());const o=Object.assign({},d,{bulk:'',name:c[0]||'',cls:c[1]||d.cls,sec:c[2]||d.sec,house:c[3]||d.house});if(S.type==='merit'&&c[4])o.position=c[4];if(o.name)out.push(o)});return out}
+function makeRecord(type,data,n){const sess=sessionOf(data.issueDate||todayISO()),now=Date.now();if(type==='tc'&&!data.srNo)data.srNo=String(n);
+ return {id:newId(type),type,session:sess,serial:n,ref:makeRef(type,sess,n),data,status:'issued',createdAt:now,createdBy:who(),updatedAt:now,updatedBy:who(),prints:[],history:[{at:now,by:who(),a:'Issued'}]}}
+function doSave(andPrint){const d=collect();if(!validate(d))return;const refIn=$('#refInp')?$('#refInp').value.trim():'';
+ if(S.editId){const r=clone(S.records.find(x=>x.id===S.editId));if(!r)return;r.data=d;if(refIn)r.ref=refIn;r.history=(r.history||[]).concat({at:Date.now(),by:who(),a:'Edited'});saveRecord(r);toast('Certificate updated');S.editId=null;S.draft=null;go('rec/'+r.id);if(andPrint)doPrint(r);return}
+ const list=(d.bulk&&d.bulk.trim()?bulkRows(d):[d]);if(!list.length){toast('No names found in the list');return}
+ const sess=sessionOf(d.issueDate||todayISO());let n0=nextSerial(S.type,sess);const recs=list.map((x,i)=>makeRecord(S.type,x,n0+i));
+ if(recs.length===1&&refIn)recs[0].ref=refIn;
+ const dupRef=S.records.find(x=>x.ref===recs[0].ref&&x.type===S.type);if(dupRef&&recs.length===1)toast('Note: Ref. No. '+recs[0].ref+' is also used by another certificate',4500);
+ recs.forEach(saveRecord);S.draft=null;toast(recs.length>1?`${recs.length} certificates saved`:'Certificate saved · '+recs[0].ref);
+ if(andPrint)doPrint(recs.length===1?recs[0]:recs);
+ if(recs.length===1)go('rec/'+recs[0].id);else{S.filters={q:'',type:S.type,status:'',sess:''};go('records')}}
+function doPrint(r,dup){const list=Array.isArray(r)?r:[r];printRecords(list,{dup});
+ list.forEach(x=>{const c=clone(x);c.prints=(c.prints||[]).concat({at:Date.now(),by:who(),dup:!!dup});saveRecord(c)})}
+function tempRecord(){const d=collect(),sess=sessionOf(d.issueDate||todayISO()),n=nextSerial(S.type,sess),ed=S.editId?S.records.find(x=>x.id===S.editId):null;
+ const r=ed?Object.assign(clone(ed),{data:d}):{type:S.type,session:sess,serial:n,data:d,status:'issued'};r.ref=$('#refInp')?$('#refInp').value.trim():r.ref;if(S.type==='tc'&&!d.srNo)d.srNo=String(ed?ed.serial:n);return r}
+
+/* ---------- dialogs ---------- */
+function dlg(html,cls){const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="box ${cls||''}">${html}</div>`;d.addEventListener('click',e=>{if(e.target===d)d.remove()});document.body.append(d);return d}
+function ask(msg,ok,title,ph){return new Promise(res=>{const d=dlg(`<h3>${esc(title||'Please confirm')}</h3><p>${esc(msg)}</p>${ph!=null?`<input class="inp" id="askIn" placeholder="${esc(ph)}">`:''}<div class="ft"><button class="btn" data-x>Back</button><button class="btn pri" data-ok>${esc(ok||'OK')}</button></div>`);
+ const close=v=>{d.remove();res(v)};d.querySelector('[data-x]').onclick=()=>close(null);d.querySelector('[data-ok]').onclick=()=>close(ph!=null?d.querySelector('#askIn').value.trim():true);const i=d.querySelector('#askIn');if(i)setTimeout(()=>i.focus(),50)})}
+function preview(list,opt,onPrint,label){const land=!!(TYPES[list[0].type]&&TYPES[list[0].type].land);
+ const d=dlg(`<div class="pvhead"><b>Preview · ${esc(tname(list[0].type))}${list.length>1?' ('+list.length+')':''}</b>${onPrint?`<button class="btn sm pri" data-p>${ico('print',16)}${esc(label||'Print')}</button>`:''}<button class="btn sm" data-x>Close</button></div><div class="pvwrap"><iframe title="preview"></iframe></div>`,'wide');
+ d.querySelector('iframe').srcdoc=docHtml('Preview',list.map(r=>pageHtml(r,opt)).join(''),land,'preview');d.querySelector('[data-x]').onclick=()=>d.remove();if(onPrint)d.querySelector('[data-p]').onclick=()=>{d.remove();onPrint()}}
+function chooseType(title,cb,except){const d=dlg(`<h3>${esc(title)}</h3><div class="types" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">${TYPE_ORDER.filter(k=>k!==except&&!['merit','participation','experience'].includes(k)).map(k=>`<button class="ty" data-t="${k}" style="min-height:96px"><span class="ic">${TYPES[k].icon}</span><b>${esc(TYPES[k].name)}</b></button>`).join('')}</div><div class="ft"><button class="btn" data-x>Close</button></div>`);
+ d.querySelector('[data-x]').onclick=()=>d.remove();d.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{d.remove();cb(b.dataset.t)})}
+const pickStu=d=>{const o={};STU_KEYS.forEach(k=>{if(d[k])o[k]=d[k]});if(!o.cls&&d.lastClass)o.cls=d.lastClass;return o};
+function fillForm(o,onlyEmpty){let n=0;Object.entries(o).forEach(([k,v])=>{const el=$('#f_'+k);if(!el||v==null||v==='')return;if(onlyEmpty&&el.value)return;
+  if(el.tagName==='SELECT'&&![...el.options].some(x=>x.value===String(v))){const op=document.createElement('option');op.value=op.textContent=v;el.append(op)}el.value=(el.type==='date'&&!isISO(v))?'':v;n++});
+ if(o.cls&&$('#f_lastClass')&&!$('#f_lastClass').value){fillForm({lastClass:o.cls})}updateHints();return n}
+async function studentPicker(){const d=dlg(`<h3>Pick a student</h3><div class="tabs2"><button class="on" data-tb="sjs">SJS App students</button><button data-tb="old">Earlier certificates</button></div><div id="pkBody"></div><div class="ft"><button class="btn" data-x>Close</button></div>`);
+ d.querySelector('[data-x]').onclick=()=>d.remove();const body=d.querySelector('#pkBody');
+ const choose=o=>{const n=fillForm(o);d.remove();toast(n?'Student details filled – please check':'Nothing to fill')};
+ async function sjs(){body.innerHTML='<p class="mut">Loading classes…</p>';try{if(!S.classes){const q=await S.fs.collection('classes').get();S.classes=q.docs.map(x=>x.data()).sort(window.SJSclsSort||((a,b)=>CLASSES.indexOf(a.cls)-CLASSES.indexOf(b.cls)))}}catch(e){body.innerHTML='<p class="mut">Could not open the class lists ('+esc(e.code||e.message)+'). Use “Earlier certificates” or type the details.</p>';return}
+  if(!S.classes.length){body.innerHTML='<p class="mut">No classes in Student Attendance yet.</p>';return}
+  body.innerHTML=`<select class="inp" id="pkCls"><option value="">Choose class…</option>${S.classes.map(c=>`<option value="${esc(c.id)}">Class ${esc(c.cls)}${c.section?' – '+esc(c.section):''}</option>`).join('')}</select><input class="inp" id="pkQ" placeholder="Search name or Adm No." style="margin-top:8px"><div class="stu" id="pkList"><div class="empty small">Choose a class</div></div>`;
+  let list=[];const draw=()=>{const q=($('#pkQ').value||'').toLowerCase();const L=list.filter(s=>!q||String(s.name||'').toLowerCase().includes(q)||String(s.adm||'').toLowerCase().includes(q));
+   $('#pkList').innerHTML=L.length?L.map((s,i)=>`<button class="row" data-i="${list.indexOf(s)}"><span class="ic">${/^f/i.test(s.gender||'')?'👧':'👦'}</span><span><b>${esc(s.name)}</b><small>Roll ${esc(s.roll||'–')} · Adm ${esc(s.adm||'–')}${s.dob?' · Born '+esc(fd(s.dob)):''}</small></span><span class="rt">${esc(s.parent||s.father||'')}</span></button>`).join(''):'<div class="empty small">No students</div>';
+   $$('#pkList [data-i]').forEach(b=>b.onclick=()=>{const s=list[+b.dataset.i],c=S.classes.find(x=>x.id===$('#pkCls').value)||{};const g=/^f/i.test(s.gender||'')?'Female':/^m/i.test(s.gender||'')?'Male':'';
+    choose({adm:s.adm,name:up(s.name),gender:g,father:s.father||s.parent,mother:s.mother,dob:isISO(s.dob)?s.dob:'',cls:c.cls,sec:c.section,roll:s.roll,contact:s.phone,pen:s.pen,apaar:s.apaar})})};
+  $('#pkCls').onchange=async e=>{const id=e.target.value;if(!id)return;$('#pkList').innerHTML='<div class="empty small">Loading…</div>';try{const q=await S.fs.collection('c/'+id+'/students').get();list=q.docs.map(x=>x.data()).sort((a,b)=>(+a.roll||999)-(+b.roll||999));draw()}catch(er){$('#pkList').innerHTML='<div class="empty small">Could not load this class</div>'}};$('#pkQ').oninput=draw}
+ function old(){body.innerHTML=`<input class="inp" id="pkQ2" placeholder="Search name or Adm No."><div class="stu" id="pkList2"></div>`;
+  const draw=()=>{const q=($('#pkQ2').value||'').toLowerCase(),seen=new Set(),L=[];[...S.records].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).forEach(r=>{const d=r.data||{};if(!d.name||['experience'].includes(r.type))return;const key=(d.adm||'')+'|'+d.name;if(seen.has(key))return;if(q&&!String(d.name).toLowerCase().includes(q)&&!String(d.adm||'').toLowerCase().includes(q))return;seen.add(key);L.push(r)});
+   $('#pkList2').innerHTML=L.slice(0,60).map(r=>`<button class="row" data-id="${r.id}"><span class="ic">${TYPES[r.type].icon}</span><span><b>${esc(r.data.name)}</b><small>Adm ${esc(r.data.adm||'–')} · ${esc(tname(r.type))} ${esc(r.ref||'')}</small></span><span class="rt">${fd(r.data.issueDate)}</span></button>`).join('')||'<div class="empty small">No earlier certificates</div>';
+   $$('#pkList2 [data-id]').forEach(b=>b.onclick=()=>{const r=S.records.find(x=>x.id===b.dataset.id);choose(pickStu(r.data))})};$('#pkQ2').oninput=draw;draw()}
+ d.querySelectorAll('[data-tb]').forEach(b=>b.onclick=()=>{d.querySelectorAll('[data-tb]').forEach(x=>x.classList.toggle('on',x===b));b.dataset.tb==='sjs'?sjs():old()});
+ if(S.mode==='cloud')sjs();else{d.querySelector('[data-tb="old"]').click()}}
+function addPhoto(){const inp=$('#fileP');inp.onchange=e=>{const f=e.target.files[0];inp.value='';if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const W=300,H=370,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  const s=Math.max(W/im.width,H/im.height),w=im.width*s,h=im.height*s;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);S.photo=c.toDataURL('image/jpeg',.82);S.draft=collect();render(true)};im.src=rd.result};rd.readAsDataURL(f)};inp.click()}
+
+/* ---------- records ---------- */
+function filtered(){const f=S.filters,q=(f.q||'').toLowerCase().trim();const sess=f.sess||S.session;
+ return S.records.filter(r=>(sess==='ALL'||!sess||r.session===sess)&&(!f.type||r.type===f.type)&&(!f.status||(f.status==='cancelled'?r.status==='cancelled':f.status==='np'?live(r)&&!(r.prints&&r.prints.length):live(r)))&&(!q||[recName(r),r.ref,r.data.adm,r.data.father,r.data.cls].some(x=>String(x||'').toLowerCase().includes(q))))
+ .sort((a,b)=>String(b.data.issueDate||'').localeCompare(String(a.data.issueDate||''))||(b.createdAt||0)-(a.createdAt||0))}
+function recordsView(){const L=filtered(),f=S.filters,refs={};S.records.forEach(r=>{if(r.ref)refs[r.ref]=(refs[r.ref]||0)+1});const dups=Object.values(refs).filter(n=>n>1).length;
+ return `<div class="card"><div class="fh"><span class="ic">🗂️</span><div style="flex:1"><h2>Certificate records</h2><p>${L.length} shown · tap one to view, print again, edit or cancel</p></div><button class="btn sm" data-act="xlsx">${ico('xl',16)}Excel</button></div>
+ <div class="filters" style="margin-top:12px"><input class="q" id="fq" placeholder="Search name, Adm No., Ref No., father…" value="${esc(f.q)}"><select id="ft"><option value="">All certificates</option>${TYPE_ORDER.map(k=>`<option value="${k}"${f.type===k?' selected':''}>${esc(TYPES[k].name)}</option>`).join('')}</select>
+ <select id="fs"><option value="">Issued</option><option value="np"${f.status==='np'?' selected':''}>Not printed yet</option><option value="cancelled"${f.status==='cancelled'?' selected':''}>Cancelled</option></select><select id="fss">${['ALL',...sessions()].map(s=>`<option value="${s}"${s===(f.sess||S.session)?' selected':''}>${s==='ALL'?'All sessions':s}</option>`).join('')}</select></div>
+ ${dups?`<p class="small" style="color:var(--bad);font-weight:700;margin:0 0 8px">⚠ ${dups} Ref. No. used twice – open those certificates and correct the number.</p>`:''}
+ ${L.length?`<div class="rows">${L.slice(0,400).map(rowHtml).join('')}</div>`:`<div class="empty"><b>No certificates found</b>Change the search or the filters.</div>`}</div>`}
+function recView(id){const r=S.records.find(x=>x.id===id);if(!r)return `<div class="card empty"><b>Certificate not found</b><a class="btn" href="#records" style="margin-top:10px">Back to records</a></div>`;
+ const d=r.data||{},t=TYPES[r.type],kv=[['Ref. No.',r.ref],['Date of issue',fd(d.issueDate)],['Session',r.session],[r.type==='experience'?'Staff':'Student',recName(r)],['Admission No.',d.adm],['Class',[d.cls||d.lastClass,d.sec].filter(Boolean).join(' – ')],["Father's name",d.father||d.relName],['Issued by',r.createdBy],['Printed',r.prints&&r.prints.length?r.prints.length+' time(s), last '+new Date(r.prints[r.prints.length-1].at).toLocaleDateString('en-IN'):'Not yet']].filter(x=>x[1]);
+ return `<div class="rv"><div class="card"><div class="fh"><span class="ic">${t.icon}</span><div style="flex:1"><h2>${esc(t.name)}</h2><p>${r.status==='cancelled'?`<span class="badge bad">Cancelled</span> ${esc(r.cancelReason||'')}`:'<span class="badge ok">Issued</span>'}</p></div></div>
+ <div class="kv">${kv.map(x=>`<span>${esc(x[0])}</span><b>${esc(x[1])}</b>`).join('')}</div>
+ <div class="acts" style="margin:12px 0">${r.status!=='cancelled'?`<button class="btn pri" data-act="print">${ico('print')}Print</button><button class="btn" data-act="dup">Duplicate copy</button>`:''}<button class="btn" data-act="edit">✏️ Edit</button>
+ ${r.type==='tcapp'?'<button class="btn gold" data-act="totc">📄 Issue TC from this</button>':''}${!['merit','participation','experience'].includes(r.type)?'<button class="btn" data-act="another">➕ Another certificate</button>':''}
+ ${r.status==='cancelled'?'<button class="btn" data-act="restore">Restore</button>':'<button class="btn dan" data-act="cancel">Cancel certificate</button>'}${S.isAdmin?'<button class="btn dan" data-act="del">Delete</button>':''}</div>
+ <div class="small mut"><b>History</b></div><ul class="hist">${(r.history||[]).map(h=>`<li>${esc(h.a)} · ${new Date(h.at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · ${esc(h.by||'')}</li>`).join('')}${(r.prints||[]).map(p=>`<li>Printed${p.dup?' (duplicate)':''} · ${new Date(p.at).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})} · ${esc(p.by||'')}</li>`).join('')}</ul></div>
+ <div class="paper"><iframe id="recPaper" title="certificate" data-land="${t.land?1:0}"></iframe></div></div>`}
+
+/* ---------- register ---------- */
+function regList(){const g=S.reg;return S.records.filter(r=>(!g.type||r.type===g.type)&&(!g.from||(r.data.issueDate||'')>=g.from)&&(!g.to||(r.data.issueDate||'')<=g.to)&&(g.from||g.to||S.session==='ALL'||r.session===S.session)).sort((a,b)=>String(a.data.issueDate||'').localeCompare(String(b.data.issueDate||''))||(a.serial||0)-(b.serial||0))}
+function registerView(){const g=S.reg,L=regList();
+ return `<div class="card"><div class="fh"><span class="ic">📒</span><div style="flex:1"><h2>Issue register</h2><p>The office record of certificates issued · print on A4 or save to Excel</p></div></div>
+ <div class="filters" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px"><select id="rt"><option value="">All certificates</option>${TYPE_ORDER.map(k=>`<option value="${k}"${g.type===k?' selected':''}>${esc(TYPES[k].name)}</option>`).join('')}</select><input type="date" id="rf" value="${g.from||''}" title="From"><input type="date" id="rto" value="${g.to||''}" title="To">${sessSelect('rss')}</div>
+ <div class="acts" style="margin-bottom:12px"><button class="btn pri" data-act="regprint">${ico('print')}Print register</button><button class="btn" data-act="regxlsx">${ico('xl')}Save to Excel</button><span class="small mut" style="align-self:center">${L.length} certificate(s)${g.from||g.to?'':' · session '+esc(S.session)}</span></div>
+ <div style="overflow:auto"><table class="tbl"><thead><tr><th>#</th><th>Ref. No.</th><th>Certificate</th><th>Date</th><th>Adm No.</th><th>Name</th><th>Class</th><th>Status</th></tr></thead><tbody>${L.map((r,i)=>`<tr><td>${i+1}</td><td><a href="#rec/${r.id}">${esc(r.ref)}</a></td><td>${esc(tname(r.type))}</td><td>${fd(r.data.issueDate)}</td><td>${esc(r.data.adm||'')}</td><td>${esc(recName(r))}</td><td>${esc([r.data.cls||r.data.lastClass,r.data.sec].filter(Boolean).join('-'))}</td><td>${r.status==='cancelled'?'<span class="badge bad">Cancelled</span>':'<span class="badge ok">Issued</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="empty">Nothing in this range</td></tr>'}</tbody></table></div></div>`}
+function printRegister(){const L=regList(),g=S.reg,s=SET().school;if(!L.length){toast('Nothing to print');return}
+ const css=`@page{size:A4 landscape;margin:10mm}body{font-family:"Plus Jakarta Sans",Arial,sans-serif;color:#111;margin:0}h1{font:700 17pt "Source Serif 4",Georgia,serif;color:#1b2f5b;text-align:center;margin:0}.s{text-align:center;font-size:9pt;color:#444}h2{font-size:11.5pt;text-align:center;margin:3mm 0 4mm}table{width:100%;border-collapse:collapse;font-size:8.6pt}th,td{border:1px solid #8e97a8;padding:1.4mm 1.8mm;text-align:left;vertical-align:top}th{background:#1b2f5b;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr:nth-child(even) td{background:#f3f5fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.c{color:#b3202a;font-weight:700}.sg{display:flex;justify-content:space-between;margin-top:16mm;font-size:10pt}.sg span{border-top:1px solid #111;padding-top:1mm;min-width:55mm;text-align:center}.hd{display:flex;align-items:center;justify-content:center;gap:5mm}.hd img{width:16mm;height:16mm}`;
+ const rows=L.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.ref)}</td><td>${esc(tname(r.type))}</td><td>${fd(r.data.issueDate)}</td><td>${esc(r.data.adm||'')}</td><td>${esc(recName(r))}</td><td>${esc(r.data.father||r.data.relName||'')}</td><td>${esc([r.data.cls||r.data.lastClass,r.data.sec].filter(Boolean).join('-'))}</td><td>${esc(r.data.reason||r.data.purpose||r.data.event||'')}</td><td>${esc(r.createdBy||'')}</td><td>${r.status==='cancelled'?'<span class="c">Cancelled</span>':'Issued'}${r.prints&&r.prints.length?' · printed '+r.prints.length+'×':''}</td><td></td></tr>`).join('');
+ const title=`${g.type?tname(g.type):'All certificates'} – ${g.from||g.to?`${fd(g.from)||'…'} to ${fd(g.to)||'…'}`:(S.session==='ALL'?'All sessions':'Academic Session '+S.session)}`;
+ printHtml('Certificate Issue Register',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Certificate Issue Register</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet"><style>${css}</style></head><body><div class="hd"><img src="${LOGO}"><div><h1>${esc(s.name)}</h1><div class="s">${esc(s.address)} · Affiliated to ${esc(s.board)} · No. ${esc(s.affNo)}</div></div></div><h2>CERTIFICATE ISSUE REGISTER · ${esc(title)}</h2><table><thead><tr><th>Sl</th><th>Ref. No.</th><th>Certificate</th><th>Date of issue</th><th>Adm No.</th><th>Name</th><th>Father / Guardian</th><th>Class</th><th>Reason / purpose</th><th>Issued by</th><th>Status</th><th>Received by (sign)</th></tr></thead><tbody>${rows}</tbody></table><div class="sg"><span>Office Assistant</span><span>Principal</span></div><script>window.onload=function(){setTimeout(function(){window.print()},700)}<\/script></body></html>`)}
+
+/* ---------- Excel ---------- */
+function cellVal(f,v){if(v==null)return'';if(f.t==='date')return fd(v);if(f.t==='month')return monthText(v);if(f.t==='subjects'||f.t==='chk')return (v||[]).filter(Boolean).join(', ');
+ if(f.t==='depts')return (v||[]).map(x=>x.n+': '+(x.s||'')+(x.m?' ('+x.m+')':'')).join('; ');if(f.t==='fees')return (v||[]).map(x=>x.h+' '+(x.p?'('+x.p+') ':'')+(x.a||'')).join('; ');if(f.t==='photo')return v?'Yes':'';return v}
+function exportExcel(list,typeKey,name){if(!list.length){toast('Nothing to save');return}
+ const fields=typeKey?TYPES[typeKey].fields.filter(f=>!f.g&&!['photo','bulk'].includes(f.t)):['adm','name','gender','father','mother','dob','cls','sec'].map(k=>STU[k]);
+ const head=['Sl','Ref. No.','Certificate','Session','Date of issue','Status','Issued by','Saved on','Times printed',...fields.map(f=>f.l)];
+ const rows=list.map((r,i)=>[i+1,r.ref,tname(r.type),r.session,fd(r.data.issueDate),r.status==='cancelled'?'Cancelled':'Issued',r.createdBy||'',r.createdAt?new Date(r.createdAt).toLocaleString('en-IN'):'',(r.prints||[]).length,...fields.map(f=>cellVal(f,(f.k==='name'&&!r.data.name)?recName(r):r.data[f.k]))]);
+ const fn=(name||'SJS_Certificates')+'_'+todayISO()+'.xlsx';
+ if(window.XLSX){const ws=XLSX.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map((h,i)=>({wch:i===0?5:Math.min(40,Math.max(10,String(h).length+2))}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Certificates');XLSX.writeFile(wb,fn);toast('Saved '+fn)}
+ else{const csv=[head,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');saveFile(fn.replace('.xlsx','.csv'),'﻿'+csv,'text/csv');toast('Saved as CSV (opens in Excel)')}}
+function excelDate(v){if(v==null||v==='')return'';if(v instanceof Date&&!isNaN(v)){const d=new Date(v.getTime()+12*36e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+ const s=String(v).trim();let m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];return s}
+async function importExcel(file){if(!window.XLSX){toast('Excel reader not loaded – connect to the internet once and try again',4500);return}
+ let wb;try{wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true})}catch(e){toast('Could not read this file');return}
+ let rows=null,hi=-1;for(const n of [...wb.SheetNames].sort((a,b)=>(/tc_records/i.test(b)?1:0)-(/tc_records/i.test(a)?1:0))){const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});const i=a.findIndex(r=>r.some(c=>/name of the student/i.test(String(c))));if(i>=0){rows=a;hi=i;break}}
+ if(!rows){toast('No sheet with a “Name of the Student” column was found',4500);return}
+ const H=rows[hi].map(h=>String(h).toLowerCase().replace(/\s+/g,' ').trim()),col={};
+ const rule=[['adm',/admission no/],['srNo',/^sr\.? ?no/],['pen',/pen/],['name',/name of the student/],['mother',/mother/],['father',/father|guardian/],['dob',/date of birth/],['category',/sc\/st|sc \/ st|obc/],['nationality',/nationality/],['doaDate',/date of first admission/],['doaClass',/^with class/],['lastClass',/class in which the pupil last/],['lastYear',/year in which the pupil last/],['lastExam',/examination last taken/],['failed',/whether failed/],['promoted',/promotion/],['lastAttend',/last attendance/],['duesUpto',/paid school dues/],['concession',/concession/],['workDays',/working days/],['presentDays',/days present/],['ncc',/ncc/],['schoolCat',/govt\/minority|minority/],['games',/games/],['conduct',/general conduct/],['reason',/reasons? for leaving/],['appDate',/date of application/],['issueDate',/date of issue/],['remarks',/remarks/],['apaar',/aapar|apaar/]];
+ H.forEach((h,i)=>{const sm=h.match(/subject-?\s*(\d)/);if(sm){col['sub'+sm[1]]=i;return}for(const [k,re] of rule){if(col[k]==null&&re.test(h)){col[k]=i;break}}});
+ const str=v=>v instanceof Date?excelDate(v):String(v==null?'':v).trim();const recs=[];let skip=0;
+ rows.slice(hi+1).forEach(rw=>{const g=k=>col[k]!=null?rw[col[k]]:'';const name=str(g('name'));if(!name)return;
+  const d={adm:str(g('adm')),srNo:str(g('srNo')),pen:str(g('pen')),apaar:str(g('apaar')),name:name.toUpperCase(),mother:str(g('mother')),father:str(g('father')),dob:excelDate(g('dob')),category:str(g('category')),nationality:str(g('nationality'))||'Indian',
+   doaDate:excelDate(g('doaDate')),doaClass:str(g('doaClass')),lastClass:str(g('lastClass')),lastYear:str(g('lastYear')),lastExam:str(g('lastExam')),failed:str(g('failed')),subjects:[1,2,3,4,5,6,7,8].map(n=>col['sub'+n]!=null?str(rw[col['sub'+n]]):'').filter(Boolean),
+   promoted:str(g('promoted')),lastAttend:excelDate(g('lastAttend')),duesUpto:str(g('duesUpto') instanceof Date?excelDate(g('duesUpto')).slice(0,7):g('duesUpto')),concession:str(g('concession')),workDays:str(g('workDays')),presentDays:str(g('presentDays')),ncc:str(g('ncc')),schoolCat:str(g('schoolCat')),games:str(g('games')),conduct:str(g('conduct')),reason:str(g('reason')),appDate:excelDate(g('appDate')),issueDate:excelDate(g('issueDate'))||todayISO(),remarks:str(g('remarks')),bookNo:SET().bookNo};
+  if(S.records.some(r=>r.type==='tc'&&r.data.name===d.name&&String(r.data.adm)===d.adm&&r.data.issueDate===d.issueDate)){skip++;return}recs.push(d)});
+ if(!recs.length){toast(skip?'All '+skip+' TCs are already in the records':'No TC rows found');return}
+ if(!await ask(`Import ${recs.length} Transfer Certificate(s) from “${file.name}”?${skip?' ('+skip+' already in the records are skipped.)':''}`,'Import','Import from Excel'))return;
+ const cnt={};recs.forEach(d=>{const sess=isISO(d.issueDate)?sessionOf(d.issueDate):S.session;const n=+d.srNo||nextSerial('tc',sess,cnt[sess]||0);cnt[sess]=(cnt[sess]||0)+1;const r=makeRecord('tc',d,n);r.session=sess;r.ref=makeRef('tc',sess,n);r.history=[{at:Date.now(),by:who(),a:'Imported from Excel'}];saveRecord(r)});
+ toast(recs.length+' TC record(s) imported',4000)}
+
+/* ---------- settings ---------- */
+const RULES=`    // ===== SJS Certificates (TC, Character, Bonafide …) =====
+    // Admin, Principal and Exam In-Charge: issue certificates and change settings.
+    // "Certificate clerks" (Gmail list in Certificates → Settings): issue certificates.
+    // Only the Admin can delete a certificate record.
+    function certClerk() {
+      return signedIn() && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/cert_settings/main)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/cert_settings/main).data.get('clerks', []);
+    }
+    function certManager() { return isAdmin() || myRole() in ['principal', 'exam']; }
+    function certUser() { return certManager() || certClerk(); }
+    match /cert_settings/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || (certManager() && resource != null
+        && request.resource.data.get('clerks', []) == resource.data.get('clerks', []));
+    }
+    match /cert_records/{id} {
+      allow read, create, update: if certUser();
+      allow delete: if isAdmin();
+    }`;
+function settingsView(){const s=SET(),c=s.school,dis=S.canSet?'':' disabled',I=(k,l,v,o)=>`<label class="f${o&&o.w?' w2':''}"><span>${esc(l)}</span><input data-s="${k}" value="${esc(v||'')}"${dis}></label>`;
+ return `<div class="card"><div class="fh"><span class="ic">⚙️</span><div style="flex:1"><h2>Settings</h2><p>${S.canSet?'Printed on every certificate. Saved for every device.':'Only the Admin, Principal or Exam In-Charge can change these.'}</p></div>${S.canSet?'<button class="btn pri" data-act="saveset">'+ico('save')+'Save settings</button>':''}</div>
+ <div class="fg" style="margin-top:12px"><div class="gh">School</div>${I('school.name','School name',c.name,{w:1})}${I('school.motto','Motto',c.motto)}${I('school.address','Address',c.address,{w:1})}${I('school.board','Affiliated to',c.board)}${I('school.affNo','CBSE Affiliation No.',c.affNo)}${I('school.code','School Code',c.code)}${I('school.udise','UDISE Code',c.udise)}${I('school.email','Email',c.email)}${I('school.phone','Phone (optional)',c.phone)}
+ <div class="gh">Certificates</div>${I('principal','Principal’s name (printed under “Principal”)',s.principal)}${I('prefix','Ref. No. starts with',s.prefix)}${I('bookNo','TC Book No.',s.bookNo)}
+ <label class="f"><span>School category (TC item 17)</span><select data-s="schoolCat"${dis}>${['Minority','Independent','Govt.'].map(x=>`<option${x===s.schoolCat?' selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="f"><span>Title before a student’s name</span><select data-s="stuTitle"${dis}>${['Master/Miss','Mr./Ms.','None'].map(x=>`<option${x===s.stuTitle?' selected':''}>${x}</option>`).join('')}</select></label>
+ ${I('houses','Houses (comma separated)',(s.houses||[]).join(', '))}
+ <label class="f"><span>Working session</span><select data-s="current"${dis}>${sessions().map(x=>`<option${x===s.current?' selected':''}>${x}</option>`).join('')}</select></label>
+ <label class="f"><span>Add a new session</span><input id="newSess" placeholder="e.g. 2027-28"${dis}></label>
+ <div class="f w2"><span>On the paper</span><div class="chk"><label><input type="checkbox" data-s="watermark"${s.watermark!==false?' checked':''}${dis}>School crest watermark behind the text</label></div></div>
+ ${S.isAdmin?`<div class="gh">Who can issue</div><label class="f w2"><span>Certificate clerks – Gmail addresses, one per line (the Admin, Principal and Exam In-Charge can always issue)</span><textarea data-s="clerks" placeholder="office.sjs@gmail.com">${esc((s.clerks||[]).join('\n'))}</textarea></label>`:''}
+ </div></div>
+ <div class="card" style="margin-top:14px"><h2 style="font-size:16px">Records and backup</h2><p class="small mut" style="margin:4px 0 12px">Bring in the TCs already kept in Excel (the TC_Records sheet of ST. JAMES TC ISSUE FORM), save everything to Excel, or keep a backup file.</p>
+ <div class="acts"><button class="btn" data-act="imp">📥 Import TCs from Excel</button><button class="btn" data-act="xlsxall">${ico('xl')}All records to Excel</button><button class="btn" data-act="backup">💾 Backup file</button>${S.isAdmin?'<button class="btn" data-act="restore">♻️ Restore backup</button>':''}</div>
+ <p class="small mut" style="margin-top:12px">${S.mode==='cloud'?`Signed in as <b>${esc(S.user&&S.user.email||'')}</b> · ${esc(S.roleName||'')} · records are saved in the SJS App's Firebase and kept on this phone for offline use.`:'<b>This device only</b> – records are saved on this phone. Open the SJS App online and sign in to upload them.'}</p></div>
+ ${S.isAdmin||S.mode!=='cloud'?`<div class="card" style="margin-top:14px"><h2 style="font-size:16px">Firestore rules (Admin, one time)</h2><p class="small mut" style="margin:4px 0 10px">Firebase console → Firestore Database → Rules: paste this just above the last two closing <b>}</b> braces, then Publish.</p><code class="rules" id="rulesTxt">${esc(RULES)}</code><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="copyrules">Copy rules</button></div></div>`:''}`}
+function readSettings(){const s=clone(SET());$$('[data-s]').forEach(el=>{const k=el.dataset.s;let v=el.type==='checkbox'?el.checked:el.value.trim();
+ if(k==='houses')v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='clerks')v=v.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));
+ if(k.startsWith('school.'))s.school[k.slice(7)]=v;else s[k]=v});const ns=($('#newSess')||{}).value;if(ns&&/^\d{4}-\d{2}$/.test(ns.trim())){s.sessions=[...new Set([...(s.sessions||[]),ns.trim()])];s.current=ns.trim()}return s}
+
+/* =====================================================================
+   WIRING
+   ===================================================================== */
+function wire(){const m=$('#main');
+ const ss=$('#sessSel')||$('#rss');if(ss)ss.onchange=e=>{S.session=e.target.value;lsSet('sjs-cert-sess',S.session);render()};
+ m.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{S.draft=null;S.editId=null;go('issue/'+b.dataset.new)});
+ m.querySelectorAll('[data-blank]').forEach(b=>b.onclick=()=>{const t=b.dataset.blank;printRecords([{type:t,data:{depts:t==='nodues'?DEPTS.map(n=>({n,s:'',m:''})):undefined},ref:'',status:'issued'}])});
+ const fq=$('#fq');if(fq){fq.oninput=()=>{S.filters.q=fq.value;const p=fq.selectionStart;render(true);const n=$('#fq');n.focus();n.setSelectionRange(p,p)};
+  $('#ft').onchange=e=>{S.filters.type=e.target.value;render(true)};$('#fs').onchange=e=>{S.filters.status=e.target.value;render(true)};$('#fss').onchange=e=>{S.filters.sess=e.target.value;render(true)}}
+ if($('#rt')){$('#rt').onchange=e=>{S.reg.type=e.target.value;render(true)};$('#rf').onchange=e=>{S.reg.from=e.target.value;render(true)};$('#rto').onchange=e=>{S.reg.to=e.target.value;render(true)}}
+ const frm=$('#frm');if(frm){frm.addEventListener('input',updateHints);frm.addEventListener('change',updateHints);
+  const ri=$('#refInp');if(ri)ri.oninput=()=>{S.refEdited=true};
+  const adm=$('#f_adm');if(adm&&!S.editId)adm.addEventListener('change',()=>{const v=adm.value.trim();if(!v)return;const r=[...S.records].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).find(x=>String(x.data.adm||'').trim()===v&&x.type!=='experience');if(r){const n=fillForm(pickStu(r.data),true);if(n)toast('Filled from '+tname(r.type)+' '+r.ref)}});
+  frm.addEventListener('click',e=>{const a=e.target.closest('[data-addrow]');if(a){const tb=$(a.dataset.addrow==='dept'?'#deptT tbody':'#feeT tbody');tb.insertAdjacentHTML('beforeend',a.dataset.addrow==='dept'?deptRow({n:'',s:'Cleared',m:''}):feeRow({}));updateHints();return}
+   const x=e.target.closest('[data-delrow]');if(x){x.closest('tr').remove();updateHints();return}
+   const p=e.target.closest('[data-photo]');if(p){if(p.dataset.photo==='add')addPhoto();else{S.photo='';S.draft=collect();render(true)}}});
+  updateHints()}
+ const paper=$('#recPaper');if(paper){const r=S.records.find(x=>x.id===route().b);if(r){paper.srcdoc=docHtml('Certificate',pageHtml(r),!!TYPES[r.type].land,'preview');const sz=()=>{paper.style.height=Math.round(paper.clientWidth*(paper.dataset.land==='1'?0.72:1.43))+'px'};sz();addEventListener('resize',sz)}}
+ m.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act));
+ $$('.bar [data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
+async function act(a){const id=route().b,r=S.records.find(x=>x.id===id);
+ if(a==='save')return doSave(false);if(a==='saveprint')return doSave(true);
+ if(a==='preview'){const t=tempRecord();return preview([t],{},()=>doSave(true),S.editId?'Update & print':'Save & print')}
+ if(a==='pick')return studentPicker();
+ if(a==='print'&&r){if(r.prints&&r.prints.length){const d=dlg(`<h3>Print again</h3><p>This certificate was printed ${r.prints.length} time(s). Print the original again (e.g. the printer jammed) or a duplicate copy?</p><div class="ft"><button class="btn" data-x>Back</button><button class="btn" data-o>Original again</button><button class="btn pri" data-d>Duplicate copy</button></div>`);
+   d.querySelector('[data-x]').onclick=()=>d.remove();d.querySelector('[data-o]').onclick=()=>{d.remove();doPrint(r,false)};d.querySelector('[data-d]').onclick=()=>{d.remove();doPrint(r,true)};return}return doPrint(r,false)}
+ if(a==='dup'&&r)return doPrint(r,true);
+ if(a==='edit'&&r){S.editId=null;return go('edit/'+r.id)}
+ if(a==='another'&&r)return chooseType('Issue another certificate for '+(recName(r)||'this student'),t=>{startDraft(t,pickStu(r.data));go('issue/'+t);setTimeout(()=>{S.draft&&render()},0)},r.type);
+ if(a==='totc'&&r){const d=r.data,rs=(d.reasons||[]).filter(x=>x!=='Other');const seed=Object.assign(pickStu(d),{lastClass:d.cls,appDate:d.appDate,lastAttend:d.lastAttend,duesUpto:/^\d{4}-\d{2}$/.test(d.feeUpto||'')?d.feeUpto:'',reason:[...rs,d.reasonOther].filter(Boolean).join(', ')});startDraft('tc',seed);go('issue/tc');return}
+ if(a==='cancel'&&r){const why=await ask('The certificate stays in the records, marked CANCELLED. Reason:','Cancel certificate','Cancel '+r.ref,'Reason (e.g. wrong details, re-issued)');if(why==null)return;const c=clone(r);c.status='cancelled';c.cancelReason=why;c.history=(c.history||[]).concat({at:Date.now(),by:who(),a:'Cancelled'+(why?': '+why:'')});saveRecord(c);toast('Certificate cancelled');return}
+ if(a==='restore'&&r){const c=clone(r);c.status='issued';c.cancelReason='';c.history=(c.history||[]).concat({at:Date.now(),by:who(),a:'Restored'});saveRecord(c);return}
+ if(a==='restore'&&!r){$('#fileJ').click();return}
+ if(a==='del'&&r){if(await ask(`Delete ${r.ref} for good? Cancelling keeps the record; deleting removes it.`,'Delete','Delete certificate')){deleteRecord(r.id);toast('Deleted');go('records')}return}
+ if(a==='xlsx'){const L=filtered();return exportExcel(L,S.filters.type||'',S.filters.type?TYPES[S.filters.type].code:'')}
+ if(a==='regprint')return printRegister();
+ if(a==='regxlsx')return exportExcel(regList(),S.reg.type||'','Register');
+ if(a==='xlsxall')return exportExcel([...S.records].sort((x,y)=>String(x.data.issueDate||'').localeCompare(String(y.data.issueDate||''))),'','All_Certificates');
+ if(a==='imp'){$('#fileX').click();return}
+ if(a==='backup'){saveFile('SJS_Certificates_backup_'+todayISO()+'.json',JSON.stringify({app:'sjs-certificates',version:1,exported:new Date().toISOString(),settings:S.settings,records:S.records},null,1),'application/json');toast('Backup saved');return}
+ if(a==='saveset'){S.settings=readSettings();saveSettings();toast('Settings saved');return}
+ if(a==='copyrules'){try{await navigator.clipboard.writeText(RULES);toast('Rules copied')}catch(e){const rg=document.createRange();rg.selectNodeContents($('#rulesTxt'));getSelection().removeAllRanges();getSelection().addRange(rg);toast('Select-all done – copy it')}return}}
+$('#fileX').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importExcel(f)};
+$('#fileJ').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='sjs-certificates'||!Array.isArray(j.records))throw 0;
+ if(!await ask(`Restore ${j.records.length} certificate(s) from this backup? Records with the same id are replaced; others are kept.`,'Restore','Restore backup'))return;j.records.forEach(r=>saveRecord(r));if(j.settings&&S.canSet){S.settings=merged(j.settings);saveSettings()}toast('Backup restored')}catch(er){toast('This is not a Certificates backup file')}};
+
+/* =====================================================================
+   START
+   ===================================================================== */
+function gate(kind,extra){const g=$('#gate');if(kind==='ok'){g.hidden=true;return}g.hidden=false;const head=`<img src="${LOGO}" alt=""><h2>Certificates</h2>`;
+ const M={nosdk:`${head}<p>Could not connect to the SJS App (no internet?).</p><div class="acts" style="justify-content:center"><button class="btn pri" id="grl">Try again</button><button class="btn" id="gloc">Work on this device</button></div><p class="note mut" style="margin-top:14px">“Work on this device” saves on this phone only; the certificates upload the next time you open Certificates online and signed in.</p>`,
+  nocfg:`${head}<p>The SJS App’s Firebase settings (config.js) were not found.</p><p class="note mut">Keep <b>certificates.html</b> in the same GitHub repository as the SJS App, next to config.js.</p><button class="btn pri" id="grl">Reload</button>`,
+  signin:`${head}<p>Please sign in on the SJS App Home screen first.</p><a class="btn pri" href="./">Go to SJS Home</a>`,
+  wait:`${head}<p>Checking your access…</p>`,
+  denied:`${head}<p>Certificates open for the <b>Admin</b>, <b>Principal</b>, <b>Exam In-Charge</b> and the certificate clerks the Admin adds in Settings.</p><a class="btn" href="./">← Back to SJS Home</a>`,
+  error:`${head}<p>${esc(extra||'Something went wrong.')}</p><button class="btn pri" id="grl">Reload</button>`};
+ g.innerHTML=`<div class="gbox">${M[kind]}</div>`;const rl=$('#grl');if(rl)rl.onclick=()=>location.reload();const lo=$('#gloc');if(lo)lo.onclick=startLocal}
+async function checkRole(u){const RK='sjs-role-'+u.uid,saved=lsGet(RK);let isAdmin=false,role='teacher';
+ if(!navigator.onLine&&saved){isAdmin=!!saved.a;role=saved.r||'teacher'}
+ else{try{await S.fs.collection('att_links').limit(1).get({source:'server'});isAdmin=true}catch(e){isAdmin=false;if(saved&&!(e&&e.code==='permission-denied'))isAdmin=!!saved.a}
+  try{const d=await S.fs.doc('att_staff/'+u.uid).get();if(d.exists&&d.data().role)role=d.data().role}catch(e){if(saved)role=saved.r||role}}
+ if(navigator.onLine)lsSet(RK,Object.assign({},saved||{},{a:isAdmin,r:role}));return{isAdmin,role:isAdmin?'admin':role}}
+async function boot(){if(window.SJSNav)document.body.classList.add('in-sjs');S.session=lsGet('sjs-cert-sess');buildChips();
+ if(/[?&]local=1/.test(location.search))return startLocal();
+ if(typeof firebase==='undefined')return gate('nosdk');
+ const cfg=CERT_FIREBASE_OVERRIDE||window.SJS_FIREBASE||lsGet('sjs-cert-fbcfg');if(!cfg||!cfg.apiKey)return gate('nocfg');lsSet('sjs-cert-fbcfg',cfg);
+ let app;try{app=firebase.apps.length?firebase.app():firebase.initializeApp(cfg)}catch(e){return gate('error',e.message)}
+ S.fs=app.firestore();try{await S.fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+ gate('wait');
+ app.auth().onAuthStateChanged(async u=>{stopSubs();if(!u){S.user=null;return gate('signin')}
+  S.user=u;gate('wait');const r=await checkRole(u);S.isAdmin=r.isAdmin;
+  let st=null;try{const d=await S.fs.doc('cert_settings/main').get();if(d.exists)st=d.data()}catch(e){}
+  S.settings=merged(st);const clerk=(S.settings.clerks||[]).includes(String(u.email||'').toLowerCase());
+  if(!(r.isAdmin||r.role==='principal'||r.role==='exam'||clerk))return gate('denied');
+  S.canSet=r.isAdmin||r.role==='principal'||r.role==='exam';S.roleName=r.isAdmin?'Admin':r.role==='principal'?'Principal':r.role==='exam'?'Exam In-Charge':'Certificate clerk';
+  S.mode='cloud';if(!S.session)S.session=S.settings.current;gate('ok');startSubs();uploadLocal();render()})}
+if(/[?&]debug=1/.test(location.search))window.__cert={S,R,TYPES,pageHtml,docHtml,makeRecord,saveRecord,render};
+boot();
+})();
+</script>
+</body>
+</html>
