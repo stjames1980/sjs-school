@@ -217,22 +217,22 @@ service cloud.firestore {
       allow delete: if isAdmin() || (spRole() == 'incharge' && resource.data.role == 'scorer');
     }
     match /sports_public/{doc} { allow read: if true; allow write: if spManager() || spRecorder(); }
+    // Cloud restore points (Sessions & backup -> Cloud save & restore): Admin and Sports In-charge only
+    match /sports_bk/{id} { allow read, write: if spManager(); }
+    match /sports_bk/{id}/p/{part} { allow read, write: if spManager(); }
+    // House master links (Event entries -> House master links): the link holds a long secret key, so no login is needed.
+    match /sports_hmkey/{tok} { allow get: if true; allow list, write: if spManager(); }
+    match /sports_hm/{tok} {
+      allow get: if true;
+      allow create, update: if exists(/databases/$(database)/documents/sports_hmkey/$(tok))
+        && get(/databases/$(database)/documents/sports_hmkey/$(tok)).data.get('open', false) == true;
+      allow list, delete: if spManager();
+    }
     match /sports/main { allow read: if signedIn(); allow write: if spManager(); }
     match /sports/main/s/{sid} { allow read: if signedIn(); allow write: if spManager(); }
     match /sports/main/s/{sid}/{coll}/{doc} {
       allow read: if signedIn();
       allow write: if spManager() || (coll == 'r' && spRecorder() && spOpen(sid)) || (coll == 'e' && spRecorder() && spOpen(sid) && spSubOk(sid));
     }
-  
-    // ===== SJS Entrance Test (admission entrance test results) =====
-    // Admin + Exam In-Charge : everything (setup, candidates, marks, results).
-    // Other confirmed staff  : view; enter marks only when "Teachers can enter marks" is on.
-    function enManager() { return isAdmin() || myRole() == 'exam'; }
-    function enTeachersMarks() {
-      return exists(/databases/$(database)/documents/entrance/main)
-        && get(/databases/$(database)/documents/entrance/main).data.get('teachersMarks', false) == true;
-    }
-    match /entrance/main         { allow read: if isStaff(); allow write: if enManager(); }
-    match /entrance/main/c/{cls} { allow read: if isStaff(); allow write: if enManager() || (isStaff() && enTeachersMarks()); }
   }
 }
