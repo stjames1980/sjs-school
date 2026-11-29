@@ -237,7 +237,7 @@ function PR(g,t){const f=/^f/i.test(g||''),m=/^m/i.test(g||'');const st=(S.setti
 
 /* ---------- settings ---------- */
 const DEF={school:{name:'ST. JAMES H.S. SCHOOL',motto:'Faith And Service',address:'Gongrai, P.O. Kendraicherra, Dist. Sepahijala, Tripura – 799102',board:'CBSE, New Delhi',affNo:'2030038',code:'35414',udise:'16050401504',email:'stjames579@gmail.com',phone:''},
- principal:'',sessions:[sessionOf()],current:sessionOf(),prefix:'SJS',bookNo:'',stuTitle:'Master/Miss',houses:['David','Moses','Joseph','Daniel'],schoolCat:'Minority',watermark:true,clerks:[]};
+ principal:'',sessions:[sessionOf()],current:sessionOf(),prefix:'SJS',bookNo:'',stuTitle:'Master/Miss',houses:['David','Moses','Joseph','Daniel'],schoolCat:'Minority',watermark:true,sealMM:20,sigLift:6,clerks:[]};
 const S={settings:clone(DEF),records:[],session:null,user:null,role:'',isAdmin:false,canSet:false,mode:'',fs:null,unsubs:[],cloudReady:false,classes:null,draft:null,type:null,editId:null,filters:{q:'',type:'',status:'',sess:''},reg:{type:'',from:'',to:''}};
 const SET=()=>S.settings;
 function merged(o){const d=clone(DEF);o=o||{};return Object.assign(d,o,{school:Object.assign(d.school,o.school||{})})}
@@ -349,16 +349,16 @@ body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-a
 .sg .s{flex:1;max-width:58mm;text-align:center;font:700 .82em/1.3 ${SANS};color:#14203a;border-top:.3mm solid #1d2638;padding-top:1.4mm}
 .sg .s small{display:block;font-weight:500;color:#5b6782;font-size:.9em}
 .sg .seal{width:23mm;height:23mm;border:.3mm dashed #a3acbf;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 .62em ${SANS};color:#a3acbf;flex:none;letter-spacing:.08em}
-.sb{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;padding-top:16mm}
-.sb .sl{width:62mm}
-.sb .sr{width:64mm;display:flex;flex-direction:column;align-items:center}
+.sb{margin-top:auto;margin-bottom:var(--lift,6mm);display:grid;grid-template-columns:62mm 1fr 64mm;align-items:end;gap:4mm;padding-top:13mm}
+.sb.tight{padding-top:9mm}
 .sb .s{width:100%;text-align:center;font:700 .86em/1.3 ${SANS};color:#14203a;border-top:.3mm solid #1d2638;padding-top:1.5mm}
 .sb .s small{display:block;font-weight:500;color:#5b6782;font-size:.88em}
-.sb .sd{font:600 .9em ${SANS};color:#22304d;padding-top:1.2mm;white-space:nowrap}
+.sb .sd{font:600 .9em ${SANS};color:#22304d;white-space:nowrap;padding-bottom:3.6mm}
 .sb .sd b{display:inline-block;min-width:34mm;border-bottom:.3mm dotted #7a869e;color:#0b1a3a;text-align:center;padding:0 1mm}
-.sb.tight{padding-top:9mm}.sb.tight .seal{margin-top:1.5mm;width:20mm;height:20mm}
-.sb .seal{margin-top:3.5mm;width:25mm;height:25mm;border:.3mm dashed #a3acbf;border-radius:50%;display:flex;align-items:center;justify-content:center;font:600 .6em ${SANS};color:#a3acbf;letter-spacing:.08em}
-.ft{margin-top:3mm;padding-top:1.4mm;border-top:.2mm solid #cfd6e3;display:flex;justify-content:space-between;gap:4mm;font:italic .62em/1.3 ${SANS};color:#6a7690}
+.sb .sm{display:flex;justify-content:center;align-items:flex-end}
+.sb .seal{width:var(--seal,22mm);height:var(--seal,22mm);border:.3mm dashed #a3acbf;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font:600 .6em ${SANS};color:#a3acbf;letter-spacing:.08em}
+.sb.tight .seal{width:calc(var(--seal,22mm) - 2mm);height:calc(var(--seal,22mm) - 2mm)}
+.ft{margin-top:2mm;padding-top:1.4mm;border-top:.2mm solid #cfd6e3;display:flex;justify-content:space-between;gap:4mm;font:italic .62em/1.3 ${SANS};color:#6a7690}
 .stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-30deg);font:800 24mm/1 ${SANS};letter-spacing:3mm;color:rgba(179,32,42,.14);white-space:nowrap;pointer-events:none;z-index:5;border:1.6mm solid rgba(179,32,42,.14);padding:3mm 7mm;border-radius:4mm}
 .ids{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid #b9c3d6;border-radius:1.2mm;margin:2.4mm 0 1.6mm;font:.8em ${SANS};overflow:hidden}
 .ids div{padding:1.3mm 2mm;border-right:.2mm solid #d7deea;border-bottom:.2mm solid #d7deea;background:#f6f8fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -433,7 +433,7 @@ const meta=(r,lab)=>`<div class="mt"><span>${lab||'Ref. No.'}: <b>${r.ref?esc(r.
 const prin=()=>SET().principal?esc(SET().principal):'';
 function sigs(list,seal){const it=list.map(x=>`<div class="s">${esc(x[0])}<small>${x[1]||'&nbsp;'}</small></div>`);if(seal)it.splice(it.length-1,0,'<div class="seal">SCHOOL SEAL</div>');return `<div class="sg">${it.join('')}</div>`}
 function sigBlock(r,left){const L=left==='date'?`<div class="sd">Date: <b>${r.data&&r.data.issueDate?fd(r.data.issueDate):'&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}</b></div>`:`<div class="s">${esc(left[0])}<small>${left[1]||'&nbsp;'}</small></div>`;
- return `<div class="sb${r.type==='tc'||r.type==='tcapp'?' tight':''}"><div class="sl">${L}</div><div class="sr"><div class="s">${Array.isArray(left)&&left[2]?esc(left[2]):'Principal'}<small>${prin()||'St. James H.S. School'}</small></div><div class="seal">SCHOOL SEAL</div></div></div>`}
+ return `<div class="sb${r.type==='tc'||r.type==='tcapp'?' tight':''}"><div class="sl">${L}</div><div class="sm">${+SET().sealMM===0?'':'<div class="seal">SCHOOL SEAL</div>'}</div><div class="sr"><div class="s">${Array.isArray(left)&&left[2]?esc(left[2]):'Principal'}<small>${prin()||'St. James H.S. School'}</small></div></div></div>`}
 const foot=r=>`<div class="ft"><span>Issued on the basis of school records. Not valid without the Principal's signature and the school seal. Any overwriting makes it invalid.</span><span>${r.ref?esc(r.ref):''}</span></div>`;
 const photo=d=>d.photo&&d.photo.indexOf('data:')===0?`<div class="ph has"><img src="${d.photo}" alt=""></div>`:(d.photoBox===false?'':`<div class="ph">Affix recent passport-size photograph<br>(attested by the Principal)</div>`);
 const PSIG=()=>['Principal',prin()||'St. James H.S. School'];
@@ -553,7 +553,7 @@ const R={
 };
 function pageHtml(r,opt){opt=opt||{};const fn=R[r.type];if(!fn)return'';const o=fn(r.data||{},r);
  const stamp=r.status==='cancelled'?'CANCELLED':opt.dup?'DUPLICATE':'';
- return `<section class="pg${o.land?' land aw':''}"><div class="fr"></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>${SET().watermark!==false?`<div class="wm" style="background-image:url('${LOGO}')"></div>`:''}${stamp?`<div class="stamp">${stamp}</div>`:''}<div class="in" data-fs="${o.fs||11}">${o.html}</div></section>`}
+ return `<section class="pg${o.land?' land aw':''}" style="--lift:${SET().sigLift==null?6:Math.max(0,Math.min(30,+SET().sigLift||0))}mm;--seal:${SET().sealMM==null?20:Math.max(0,Math.min(32,+SET().sealMM||0))}mm"><div class="fr"></div><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>${SET().watermark!==false?`<div class="wm" style="background-image:url('${LOGO}')"></div>`:''}${stamp?`<div class="stamp">${stamp}</div>`:''}<div class="in" data-fs="${o.fs||11}">${o.html}</div></section>`}
 function docHtml(title,pages,land,mode){
  const tail=mode==='print'?`window.onload=function(){fit();setTimeout(function(){fit();window.print()},800)};`:mode==='preview'?`function z(){var p=document.querySelector('.pg');if(!p)return;var w=p.offsetWidth+24;document.body.style.zoom=Math.min(1,(window.innerWidth)/w)}window.onload=function(){fit();z();setTimeout(function(){fit();z()},600)};window.onresize=z;`:`window.onload=function(){fit()};`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,700&display=swap" rel="stylesheet"><style>@page{size:A4 ${land?'landscape':'portrait'};margin:0}${CERT_CSS}</style></head><body>${pages}<script>${FIT_JS}${tail}<\/script></body></html>`}
@@ -840,6 +840,8 @@ function settingsView(){const s=SET(),c=s.school,dis=S.canSet?'':' disabled',I=(
  <label class="f"><span>School category (TC item 17)</span><select data-s="schoolCat"${dis}>${['Minority','Independent','Govt.'].map(x=>`<option${x===s.schoolCat?' selected':''}>${x}</option>`).join('')}</select></label>
  <label class="f"><span>Title before a student’s name</span><select data-s="stuTitle"${dis}>${['Master/Miss','Mr./Ms.','None'].map(x=>`<option${x===s.stuTitle?' selected':''}>${x}</option>`).join('')}</select></label>
  ${I('houses','Houses (comma separated)',(s.houses||[]).join(', '))}
+ <label class="f"><span>Raise Date / Seal / Principal row (mm from the bottom) – bigger number = higher</span><input data-s="sigLift" type="number" min="0" max="30" step="1" value="${esc(s.sigLift==null?6:s.sigLift)}"${dis}></label>
+ <label class="f"><span>Seal circle size in the middle (mm) – 0 = no circle</span><input data-s="sealMM" type="number" min="0" max="32" step="1" value="${esc(s.sealMM==null?20:s.sealMM)}"${dis}></label>
  <label class="f"><span>Working session</span><select data-s="current"${dis}>${sessions().map(x=>`<option${x===s.current?' selected':''}>${x}</option>`).join('')}</select></label>
  <label class="f"><span>Add a new session</span><input id="newSess" placeholder="e.g. 2027-28"${dis}></label>
  <div class="f w2"><span>On the paper</span><div class="chk"><label><input type="checkbox" data-s="watermark"${s.watermark!==false?' checked':''}${dis}>School crest watermark behind the text</label></div></div>
@@ -850,7 +852,7 @@ function settingsView(){const s=SET(),c=s.school,dis=S.canSet?'':' disabled',I=(
  <p class="small mut" style="margin-top:12px">${S.mode==='cloud'?`Signed in as <b>${esc(S.user&&S.user.email||'')}</b> · ${esc(S.roleName||'')} · records are saved in the SJS App's Firebase and kept on this phone for offline use.`:'<b>This device only</b> – records are saved on this phone. Open the SJS App online and sign in to upload them.'}</p></div>
  ${S.isAdmin||S.mode!=='cloud'?`<div class="card" style="margin-top:14px"><h2 style="font-size:16px">Firestore rules (Admin, one time)</h2><p class="small mut" style="margin:4px 0 10px">Firebase console → Firestore Database → Rules: paste this just above the last two closing <b>}</b> braces, then Publish.</p><code class="rules" id="rulesTxt">${esc(RULES)}</code><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="copyrules">Copy rules</button></div></div>`:''}`}
 function readSettings(){const s=clone(SET());$$('[data-s]').forEach(el=>{const k=el.dataset.s;let v=el.type==='checkbox'?el.checked:el.value.trim();
- if(k==='houses')v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='clerks')v=v.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));
+ if(k==='sigLift')v=v===''?6:Math.max(0,Math.min(30,+v||0));if(k==='sealMM')v=v===''?20:Math.max(0,Math.min(32,+v||0));if(k==='houses')v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='clerks')v=v.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));
  if(k.startsWith('school.'))s.school[k.slice(7)]=v;else s[k]=v});const ns=($('#newSess')||{}).value;if(ns&&/^\d{4}-\d{2}$/.test(ns.trim())){s.sessions=[...new Set([...(s.sessions||[]),ns.trim()])];s.current=ns.trim()}return s}
 
 /* =====================================================================
