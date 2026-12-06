@@ -32,6 +32,7 @@
 details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}details.grp summary{font-weight:700;color:var(--navy);cursor:pointer}
 @media(max-width:480px){.et td.nm,.et th.nm{max-width:92px}.et .mk{width:42px;padding:7px 2px}.et th{font-size:9.5px}.et th .mx{width:40px}.et td,.et th{padding:4px 2px}}
 @media print{#sync{display:none!important}}
+.ent .bar{min-width:70px}@media(max-width:560px){.ent .bar{display:none}.ent td,.ent th{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -45,7 +46,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='84';
+const VER='85';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -258,19 +259,23 @@ function wire(m,again){const c=$('#cSel');if(c)c.onchange=e=>{if(!guard(e,'cid')
 async function vDash(m){m=$('#main')||m;if(!pick()){m.innerHTML=noClass();return}m.innerHTML='<div class="empty">Loading…</div>';const D=await load(M.cid);
   const R=compute(M.cid,M.view),{S,SL}=R,st=stats(R.rows),c=cls(M.cid);
   const cvd=compOfView(S,M.view),cols=viewTerms(S,M.view).flatMap(t=>t.comps.filter(cp=>!cvd||cp.id===cvd.c.id).map(cp=>({t,cp})));
-  const prog=SL.map(s=>({s,cells:cols.map(({cp})=>cdef(cp,s).na?null:filledN(D,cp,s))}));
+  const EI=entryIdx(M.cid),prog=SL.map(s=>({s,cells:cols.map(({cp})=>cdef(cp,s).na?null:entryOf(M.cid,EI,cp,s))}));
+  const colDone=cols.map((x,i)=>{const cs=prog.map(p=>p.cells[i]).filter(q=>q&&!q.skip);return{d:cs.filter(q=>q.done).length,t:cs.length,any:cs.some(q=>q.any)}});
+  const allD=colDone.every(x=>x.t&&x.d===x.t),anyS=colDone.some(x=>x.any),clsSt=!D.students.length?'':allD?'<span class="pill g">✓ Complete</span>':anyS?'<span class="pill y">In progress</span>':'<span class="pill r">Not started</span>';
   const gd=gradesOf(S).map(g=>({g:g.g,n:R.rows.filter(r=>r.any&&r.g===g.g).length}));const gmax=Math.max(1,...gd.map(x=>x.n));
   const sa=SL.map(s=>{const v=R.rows.map(r=>r.sub[s.key]).filter(x=>x.has&&x.mx>0);return{s,avg:v.length?v.reduce((a,b)=>a+b.p,0)/v.length:null,n:v.length}});
   m.innerHTML=`<div class="card"><div class="grid2">${classSel()}${viewSel(S)}</div><div class="tmeta" style="margin-top:8px">${esc(S.name)} · ${S.terms.map(t=>esc(t.name)+': '+t.comps.map(x=>esc(x.name)).join(' + ')).join(' &nbsp;|&nbsp; ')}</div></div>
   <div class="kp"><div class="k"><b>${st.n}</b><span>Students</span></div><div class="k g"><b>${st.pass}</b><span>Passed</span></div><div class="k r"><b>${st.fail+st.comp}</b><span>Not passed</span></div>
     <div class="k y"><b>${st.app?st.pp+'%':'–'}</b><span>Pass %</span></div><div class="k p"><b>${st.avg==null?'–':fmt(st.avg)+'%'}</b><span>Class average</span></div><div class="k"><b>${st.hi==null?'–':fmt(st.hi)+'%'}</b><span>Highest</span></div></div>
-  <div class="card"><h3>Marks entry progress – ${esc(classLabel(c))}</h3><p class="sub">How many students have marks in each exam part. Green = complete.</p>
+  <div class="card"><div class="row" style="gap:8px;align-items:center"><h3 class="grow" style="margin:0">Marks entry progress – ${esc(classLabel(c))}</h3>${clsSt}</div><p class="sub">Students with marks / students who take the subject. Green = complete. For optional subjects (e.g. Mizo / Bengali) only the students who take it are counted.</p>
     <div class="scroll"><table class="tbl et"><tr><th class="nm">Subject</th>${cols.map(x=>`<th>${esc(x.cp.name)}${locked(x.cp.id)?' 🔒':''}</th>`).join('')}</tr>
-    ${prog.map(p=>`<tr><td class="nm"><b>${esc(p.s.name)}</b>${p.s.graded?' *':''}</td>${p.cells.map(x=>x==null?'<td>–</td>':`<td><span class="pg ${x.n===0?'z':x.n>=D.students.length?'f':'h'}" title="${esc(x.by||'')}">${x.n}/${D.students.length}</span></td>`).join('')}</tr>`).join('')}</table></div></div>
+    ${prog.map(p=>`<tr><td class="nm"><b>${esc(p.s.name)}</b>${p.s.graded?' *':''}</td>${p.cells.map(x=>x==null?'<td>–</td>':x.skip?'<td><span class="tmeta" title="Nobody in this class takes this subject">not taken</span></td>':`<td><span class="pg ${x.done?'f':x.n===0?'z':'h'}" title="${esc((x.by?'Entered by '+x.by:'')+(x.need<x.all?(x.by?' · ':'')+x.need+' of '+x.all+' students take this subject':''))}">${x.n}/${x.need}</span></td>`).join('')}</tr>`).join('')}
+    <tr><td class="nm"><b>Subjects complete</b></td>${colDone.map(x=>`<td><span class="pg ${x.t&&x.d===x.t?'f':x.any?'h':'z'}">${x.d}/${x.t}</span></td>`).join('')}</tr></table></div></div>
+  ${SJS.canView||SJS.isAdmin?`<div class="card"><div class="row"><h3 class="grow" style="margin:0">Marks entry status – all classes</h3><button class="btn pri sm" id="entB">${M.entry?'Refresh':'Check all classes'}</button></div><div id="entOut">${entryHTML()}</div></div>`:''}
   <div class="card"><h3>Grade distribution</h3><div class="gdist">${gd.map(x=>`<div><em>${x.n||''}</em><i style="height:${Math.round(x.n/gmax*100)}%"></i>${esc(x.g)}</div>`).join('')}</div></div>
   <div class="card"><h3>Subject average</h3>${sa.map(x=>`<div class="li"><span style="flex:0 0 38%">${esc(x.s.name)}</span><div class="bar ${x.avg==null?'':x.avg<(+cfg().pass)?'r':x.avg>=75?'g':''}"><i style="width:${x.avg==null?0:Math.round(x.avg)}%"></i></div><b style="width:52px;text-align:right">${x.avg==null?'–':fmt(x.avg)+'%'}</b></div>`).join('')}</div>
   ${SJS.canView?`<div class="card"><div class="row"><h3 class="grow" style="margin:0">Whole school result summary</h3><button class="btn pri sm" id="schB">${M.school&&M.school.views?'Refresh':'Load all classes'}</button></div><div id="schOut">${M.school&&M.school.views?schoolHTML():'<p class="sub" style="margin-top:8px">Every class and section: appeared, passed, pass %, average, highest and toppers – for each exam, with school totals. Excel has a sheet for every exam and an <b>Overall</b> sheet with the pass % of every exam. Needs the internet the first time.</p>'}</div></div>`:''}`;
-  wire(m,vDash);
+  wire(m,vDash);entryWire(m);
   const sb=$('#schB');if(sb)sb.onclick=async()=>{sb.disabled=true;await schoolLoad(sb);vDash(m)};
   const sv=$('#schV');if(sv)sv.onchange=e=>{M.schV=e.target.value;vDash(m)};
   const sxb=$('#schX');if(sxb)sxb.onclick=schoolExcel;const spb=$('#schP');if(spb)spb.onclick=schoolPrint;const stb=$('#schT');if(stb)stb.onclick=topTenPrint;const stx=$('#schTX');if(stx)stx.onclick=topTenExcel;const tts=$('#ttSel');if(tts)tts.onchange=e=>{M.ttSel=e.target.value};const smb=$('#schM');if(smb)smb.onclick=schoolMatrixPrint;
@@ -977,6 +982,7 @@ async function allExamExport(ks,how){const A=await allExamData(ks),multi=ks.leng
 async function schoolLoad(btn){const out=[];for(const k of SJS.classes){if(btn)btn.textContent='Loading '+classLabel(k)+'…';try{await load(k.id,true);const S=schemeOf(k.id),R={};allViews(S).forEach(([v])=>R[v]=compute(k.id,v));out.push({k,S,R})}catch(e){out.push({k,err:1})}}
   const views=[];out.filter(o=>!o.err).sort((a,b)=>allViews(b.S).length-allViews(a.S).length).forEach(o=>{allViews(o.S).forEach(([v,nm])=>{if(!views.some(x=>x[0]===v))views.push([v,v==='final'?'Final Result':nm])})});
   const fi=views.findIndex(x=>x[0]==='final');if(fi>0){const f=views.splice(fi,1)[0];const pb=views.findIndex(x=>out.some(o=>!o.err&&(o.S.terms.find(t=>t.id===x[0])||{}).solo));views.splice(pb<0?views.length:pb,0,f)}
+  M.entry={at:Date.now(),err:out.filter(o=>o.err).map(o=>o.k.id)};if(!M.enC||!entryComps().some(x=>x[0]===M.enC))M.enC=entryDefault();
   M.school={out,views};if(!M.schV||!views.some(x=>x[0]===M.schV))M.schV=views.some(x=>x[0]==='final')?'final':views[0]&&views[0][0]}
 function schoolRows(v){const o=M.school.out.filter(x=>!x.err),groups=[];o.forEach(x=>{const n=nc(x.k.cls);let g=groups.find(z=>z.n===n);if(!g)groups.push(g={n,cls:x.k.cls,secs:[]});g.secs.push(x)});
   return groups.map(g=>{const secs=g.secs.map(x=>({x,R:x.R[v],st:x.R[v]?stats(x.R[v].rows):null}));const rows=secs.filter(s=>s.R).flatMap(s=>s.R.rows.map(r=>({...r})));if(rows.length)rankRows(rows);
@@ -992,6 +998,66 @@ function schoolHTML(){const v=M.schV,G=schoolRows(v),T=schoolTot(G),pc=x=>x==nul
      g.st?`<tr style="font-weight:700;background:var(--soft,#f3f6fb)"><td>Class ${esc(g.cls)}${g.secs.length>1?' (all)':' '+esc(g.secs[0].x.k.section||'')}</td><td>${g.st.n}</td><td>${g.st.app}</td><td>${g.st.pass}</td><td>${g.st.fail+g.st.comp}</td><td>${g.st.app?g.st.pp+'%':'–'}</td><td>${pc(g.st.avg)}</td><td>${pc(g.st.hi)}</td><td style="font-weight:400">${g.top.filter(r=>r.rank===1).map(r=>esc(r.st.name)+(g.secs.length>1?' ('+esc(secOf(r))+')':'')).join(', ')||'–'}</td></tr>`:`<tr><td>Class ${esc(g.cls)}</td><td colspan="8" class="tmeta">${g.held?'no marks yet':'this exam is not held in this class'}</td></tr>`].join('')).join('')}
   <tr style="font-weight:800"><td>WHOLE SCHOOL</td><td>${T.n}</td><td>${T.app}</td><td>${T.pass}</td><td>${T.fail+T.comp}</td><td>${T.app?T.pp+'%':'–'}</td><td>${pc(T.avg)}</td><td></td><td></td></tr></table></div>
   ${M.school.out.some(x=>x.err)?`<p class="tmeta">Could not load: ${M.school.out.filter(x=>x.err).map(x=>esc(classLabel(x.k))).join(', ')}</p>`:''}`}
+/* ---------- Marks entry status: which class and which subject is complete ---------- */
+/* index of one class: for every exam part, the rolls that have a mark in each subject (aspects count for their subject) */
+function entryIdx(cid){const D=C[cid],k2s={};subjOf(cid).forEach(s=>{k2s[s.key]=s.key;(s.asp||[]).forEach(a=>k2s[a.key]=s.key)});const H={},A={};
+  Object.entries(D.marks||{}).forEach(([id,d])=>{const i=id.indexOf('__');if(i<1||!d||!d.m)return;const c=id.slice(0,i),sk=k2s[id.slice(i+2)];if(!sk)return;
+    Object.entries(d.m).forEach(([r,v])=>{if(v===undefined||v===null||v==='')return;const h=H[c]=H[c]||{};(h[sk]=h[sk]||new Set()).add(String(r));(A[c]=A[c]||new Set()).add(String(r))})});
+  return{H,A}}
+/* who must have a mark in subject s for exam part cp: every student, except one who sat the class's other exams but never took this subject
+   (Mizo / Bengali / Hindi, Maths Basic / Standard …).  A subject nobody in the class has ever taken is left out (skip). */
+function entryOf(cid,I,cp,s){const D=C[cid],S=schemeOf(cid),st=D.students,got=c=>(I.H[c]||{})[s.key],cur=got(cp.id)||new Set(),comps=S.terms.flatMap(t=>t.comps);
+  const hist=comps.filter(c=>c.id!==cp.id&&!cdef(c,s).na&&got(c.id)&&got(c.id).size),other=comps.some(c=>c.id!==cp.id&&I.A[c.id]&&I.A[c.id].size);
+  const by=(D.marks[cp.id+'__'+(s.asp?s.asp[0].key:s.key)]||{}).byName||'';
+  if(!hist.length&&!cur.size&&other)return{skip:1,n:0,need:0,all:st.length,any:false,done:true,by};
+  const exp=hist.length?st.filter(x=>{const r=String(x.roll);return hist.some(c=>got(c.id).has(r))||!hist.some(c=>I.A[c.id]&&I.A[c.id].has(r))}):st;
+  const n=exp.filter(x=>cur.has(String(x.roll))).length;return{n,need:exp.length,all:st.length,any:cur.size>0,done:exp.length>0&&n>=exp.length,by}}
+function subjTeacher(k,s){const u=allocS(k.id)[s.key]||[];return u.length?u.map(tName).join(', '):(ctOf(k).names.join(', ')?'Class teacher':'')}
+function classEntry(k,compId){const D=C[k.id];if(!D)return{k,state:'err'};const S=schemeOf(k.id),cp=S.terms.flatMap(t=>t.comps).find(c=>c.id===compId);if(!cp)return{k,state:'na'};
+  if(!D.students.length)return{k,cp,state:'nost',subs:[],pend:[],done:0,tot:0};const I=entryIdx(k.id);
+  const subs=subjOf(k.id).filter(s=>!cdef(cp,s).na).map(s=>({s,...entryOf(k.id,I,cp,s)})).filter(x=>!x.skip);
+  const done=subs.filter(x=>x.done).length,started=subs.some(x=>x.any);
+  return{k,cp,subs,done,tot:subs.length,pend:subs.filter(x=>!x.done),state:!subs.length?'nosub':done===subs.length?'done':started?'part':'none'}}
+/* every exam part of the school, in exam order (the class group with most parts first) */
+function entryComps(){const L=[];SJS.classes.forEach(k=>{let prev=-1;schemeOf(k.id).terms.forEach(t=>t.comps.forEach(c=>{let at=L.findIndex(e=>e.id===c.id);
+    if(at<0){L.splice(prev+1,0,{id:c.id,names:[c.name],tn:t.name,ks:new Set()});at=prev+1}else if(!L[at].names.includes(c.name))L[at].names.push(c.name);L[at].ks.add(k.id);prev=at}))});
+  const dup=n=>L.filter(e=>e.names[0]===n).length>1;return L.map(e=>[e.id,e.names.join(' / ')+(dup(e.names[0])?' ('+e.tn+')':''),e.ks.size])}
+/* the exam to show first: the one open on the class dashboard, else the latest exam most classes have that already has marks */
+function entryDefault(){const o=entryComps(),cv=String(M.view||'');if(cv.startsWith('c:')&&o.some(x=>x[0]===cv.slice(2)))return cv.slice(2);
+  const live=id=>SJS.classes.some(k=>{const D=C[k.id];return D&&Object.keys(D.marks||{}).some(d=>d.startsWith(id+'__')&&Object.keys((D.marks[d]||{}).m||{}).length)});
+  const big=Math.max(1,...o.map(x=>x[2])),c=o.filter(x=>x[2]>=big/2&&!/note ?book|\bsea\b|enrichment|practical|internal/i.test(x[1])&&live(x[0]));return(c[c.length-1]||o[0]||[])[0]}
+async function entryLoad(btn){const err=[];for(const k of SJS.classes){if(btn)btn.textContent='Checking '+classLabel(k)+'…';try{await load(k.id,true)}catch(e){err.push(k.id)}}
+  M.entry={at:Date.now(),err};if(!M.enC||!entryComps().some(x=>x[0]===M.enC))M.enC=entryDefault()}
+const ENST={done:['g','✓ Complete'],part:['y','In progress'],none:['r','Not started'],nost:['','No students'],nosub:['','No subjects'],na:['','Not held'],err:['','Could not load']};
+function entryList(){return SJS.classes.map(k=>classEntry(k,M.enC))}
+const entryName=()=>((entryComps().find(x=>x[0]===M.enC)||[])[1])||M.enC;
+const entryWhen=()=>M.entry?new Date(M.entry.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+function entryHTML(){if(!M.entry)return'<p class="sub" style="margin-top:8px">See at a glance which classes have finished entering marks for an exam and which have not – with the subjects still to be entered and the teacher of each. Needs the internet.</p>';
+  const L=entryList(),f=M.enF||'all',cnt=s=>L.filter(x=>x.state===s).length,held=L.filter(x=>!['na','err'].includes(x.state));
+  const show=L.filter(x=>x.state!=='na'&&(f==='all'||(f==='pend'?['part','none'].includes(x.state):x.state==='done')));
+  const pct=x=>x.tot?Math.round(x.done/x.tot*100):0;
+  return `<div class="grid2" style="margin-top:10px">${sel('enC','Exam',entryComps().map(x=>[x[0],x[1]]),M.enC)}${sel('enF','Show',[['all','All classes'],['pend','Not complete only'],['done','Complete only']],f)}</div>
+  <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sm green" id="enW">📤 WhatsApp</button><button class="btn sm" id="enCp">📋 Copy</button><button class="btn sm" id="enP">🖨 Print</button><span class="tmeta" style="align-self:center">Checked ${esc(entryWhen())}</span></div>
+  <div class="kp" style="margin-top:10px"><div class="k"><b>${held.length}</b><span>Classes</span></div><div class="k g"><b>${cnt('done')}</b><span>Complete</span></div><div class="k y"><b>${cnt('part')}</b><span>In progress</span></div><div class="k r"><b>${cnt('none')}</b><span>Not started</span></div></div>
+  <div class="scroll"><table class="tbl ent"><tr><th class="l">Class</th><th>Status</th><th>Subjects done</th><th class="l">Still to enter – teacher</th></tr>
+  ${show.map(x=>{const [c,t]=ENST[x.state];return`<tr><td class="l" style="white-space:nowrap"><b>${esc(classLabel(x.k))}</b></td><td><span class="pill ${c}" style="white-space:nowrap">${t}</span></td>
+    <td>${x.tot?`<div class="row" style="gap:6px;flex-wrap:nowrap"><div class="bar ${x.state==='done'?'g':x.state==='none'?'r':'y'}"><i style="width:${pct(x)}%"></i></div><b style="white-space:nowrap">${x.done} / ${x.tot}</b></div>`:'–'}</td>
+    <td class="l" style="font-size:12px">${x.state==='done'?'<span class="tmeta">All subjects entered</span>':x.state==='none'?`<span class="tmeta">No marks yet in any subject</span>`:(x.pend||[]).map(p=>`<div><b>${esc(noCode(p.s.name))}</b> <span class="pg ${p.n?'h':'z'}" style="min-width:0">${p.n}/${p.need}</span>${subjTeacher(x.k,p.s)?' <span class="tmeta">– '+esc(subjTeacher(x.k,p.s))+'</span>':''}</div>`).join('')}</td></tr>`}).join('')||'<tr><td colspan="4" class="tmeta">No class in this list.</td></tr>'}</table></div>
+  <p class="tmeta" style="margin-top:6px">6/12 = 6 students have marks out of the 12 who take the subject. A subject is complete when every student who takes it has a mark or AB. For optional subjects (e.g. Mizo / Bengali / Hindi, Maths Basic / Standard) the students who take it are worked out from the earlier exams of the year.${M.entry.err.length?' Could not load: '+M.entry.err.map(id=>esc(classLabel(cls(id)))).join(', ')+'.':''}</p>`}
+function entryText(){const L=entryList().filter(x=>!['na','err','nost','nosub'].includes(x.state)),D=L.filter(x=>x.state==='done'),P=L.filter(x=>x.state==='part'),N=L.filter(x=>x.state==='none');
+  let t=`*MARKS ENTRY STATUS – ${entryName()}*\n${SJS.school.name||''}\nAs on ${entryWhen()}\n\n✅ *Complete (${D.length}):* ${D.map(x=>classLabel(x.k)).join(', ')||'none yet'}\n`;
+  if(P.length)t+=`\n⏳ *In progress (${P.length}):*\n`+P.map(x=>`• *${classLabel(x.k)}* (${x.done}/${x.tot}) – `+x.pend.map(p=>noCode(p.s.name)+' '+p.n+'/'+p.need+(subjTeacher(x.k,p.s)?' ('+subjTeacher(x.k,p.s)+')':'')).join('; ')).join('\n')+'\n';
+  if(N.length)t+=`\n❌ *Not started (${N.length}):* ${N.map(x=>classLabel(x.k)).join(', ')}\n`;
+  return t+'\nKindly complete the marks entry in SJS App → Exams and Results → Enter Marks.'}
+function entryPrint(){const L=entryList().filter(x=>x.state!=='na'),n=entryName();
+  const rows=L.map((x,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(classLabel(x.k))}</b></td><td>${ENST[x.state][1]}</td><td>${x.tot?x.done+' / '+x.tot:'–'}</td><td class="l">${x.state==='part'?x.pend.map(p=>esc(noCode(p.s.name))+' <small>'+p.n+'/'+p.need+(subjTeacher(x.k,p.s)?' – '+esc(subjTeacher(x.k,p.s)):'')+'</small>').join('; '):x.state==='none'?'All subjects':''}</td></tr>`).join('');
+  printDoc('Marks Entry Status – '+n,'portrait',headHTML('MARKS ENTRY STATUS',n+' · as on '+entryWhen())+`<table class="g"><tr><th>#</th><th class="l">Class</th><th>Status</th><th>Subjects complete</th><th class="l">Still to enter (students with marks / students) – teacher</th></tr>${rows}</table><p style="font-size:10px">A subject is complete when every student who takes it has a mark or AB.</p>`+sigHTML(['Exam In-Charge','Principal']))}
+function entryWire(m){const b=$('#entB');if(b)b.onclick=async()=>{b.disabled=true;await entryLoad(b);vDash(m)};
+  const c=$('#enC');if(c)c.onchange=e=>{M.enC=e.target.value;$('#entOut').innerHTML=entryHTML();entryWire(m)};
+  const f=$('#enF');if(f)f.onchange=e=>{M.enF=e.target.value;$('#entOut').innerHTML=entryHTML();entryWire(m)};
+  const w=$('#enW');if(w)w.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(entryText()),'_blank');
+  const cp=$('#enCp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(entryText());toast('Copied – paste it in the WhatsApp group')}catch(e){prompt('Copy this text:',entryText())}};
+  const p=$('#enP');if(p)p.onclick=entryPrint}
 const matrixViews=()=>M.school.views.filter(([v,nm])=>!/note ?book|\bsea\b|enrichment|portfolio/i.test(nm));   /* Note Book and SEA are not exams */
 function schoolMatrix(){const VW=matrixViews(),out=[];schoolRowsAll().forEach(row=>out.push({name:row.name,cells:VW.map(([v])=>{const rs=row.R(v);if(!rs||!rs.some(r=>r.any))return null;const s=stats(rs);return s})}));return out}
 function schoolRowsAll(){const o=M.school.out.filter(x=>!x.err),out=[];const byC={};o.forEach(x=>{const n=nc(x.k.cls);(byC[n]=byC[n]||[]).push(x)});
