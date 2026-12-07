@@ -237,7 +237,7 @@ function PR(g,t){const f=/^f/i.test(g||''),m=/^m/i.test(g||'');const st=(S.setti
 
 /* ---------- settings ---------- */
 const DEF={school:{name:'ST. JAMES H.S. SCHOOL',motto:'Faith And Service',address:'Gongrai, P.O. Kendraicherra, Dist. Sepahijala, Tripura – 799102',board:'CBSE, New Delhi',affNo:'2030038',code:'35414',udise:'16050401504',email:'stjames579@gmail.com',phone:''},
- principal:'',sessions:[sessionOf()],current:sessionOf(),prefix:'SJS',bookNo:'',stuTitle:'Master/Miss',houses:['David','Moses','Joseph','Daniel'],schoolCat:'Minority',watermark:true,sealMM:20,sigLift:6,design:'original',clerks:[]};
+ principal:'',sessions:[sessionOf()],current:sessionOf(),prefix:'SJS',bookNo:'',stuTitle:'Master/Miss',houses:['David','Moses','Joseph','Daniel'],schoolCat:'Minority',watermark:true,sealMM:20,sigLift:6,design:'original',wmSize:50,clerks:[]};
 const S={settings:clone(DEF),records:[],session:null,user:null,role:'',isAdmin:false,canSet:false,mode:'',fs:null,unsubs:[],cloudReady:false,classes:null,draft:null,type:null,editId:null,filters:{q:'',type:'',status:'',sess:''},reg:{type:'',from:'',to:''}};
 const SET=()=>S.settings;
 function merged(o){const d=clone(DEF);o=o||{};return Object.assign(d,o,{school:Object.assign(d.school,o.school||{})})}
@@ -313,8 +313,8 @@ body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-a
 .pg{--c1:#1B2F5B;--c2:#C9A227;--c3:#B3202A}
 .pg.th-royal{--c1:#6e1423;--c2:#b8902b;--c3:var(--c1)}
 .frm{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none}
-.wm{position:absolute;left:50%;top:57%;width:118mm;height:132mm;transform:translate(-50%,-50%);opacity:.075;background:center/contain no-repeat;z-index:0}
-.pg.land .wm{top:53%;width:105mm;height:118mm}
+.wm{position:absolute;left:50%;top:57%;width:calc(118mm*var(--wmz,.5));height:calc(132mm*var(--wmz,.5));transform:translate(-50%,-50%);opacity:.075;background:center/contain no-repeat;z-index:0}
+.pg.land .wm{top:53%;width:calc(105mm*var(--wmz,.5));height:calc(118mm*var(--wmz,.5))}
 .in{z-index:1}
 .in>*{flex-shrink:0}
 .in{position:absolute;inset:11mm 12.5mm 11mm;display:flex;flex-direction:column;overflow:hidden;font-size:11pt}
@@ -335,7 +335,7 @@ body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-a
 .tls{text-align:center;font:italic .74em ${SANS};color:#5b6782;margin-top:1.6mm}
 .mt{display:flex;justify-content:space-between;gap:4mm;font:600 .84em ${SANS};margin:4.2mm 0 3.6mm;color:#22304d}
 .mt b{color:#0b1a3a}
-.p{text-align:justify;line-height:var(--lh,1.95);margin:0 0 calc(3.4mm*var(--tk,1));font-size:1.07em;text-indent:10mm}
+.p{text-align:justify;line-height:var(--lh,1.6);margin:0 0 calc(3.4mm*var(--tk,1));font-size:1.07em;text-indent:10mm}
 .p.ni{text-indent:0}
 .nw{white-space:nowrap}.bd{display:block}.bd:after{content:"";display:table;clear:both}
 .v{font-weight:700;color:#0b1a3a;border-bottom:.25mm dotted #7a869e;padding:0 .7mm}
@@ -351,12 +351,13 @@ body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-a
 .sb.tight{padding-top:9mm}
 .sb .s{width:100%;text-align:center;font:700 .86em/1.3 ${SANS};color:#14203a;border-top:.3mm solid #1d2638;padding-top:1.5mm}
 .sb .s small{display:block;font-weight:500;color:#5b6782;font-size:.88em}
+.sb .s small.rl{color:#14203a;font-weight:600;font-size:.92em;margin-top:.3mm}
 .sb .sd{font:600 .9em ${SANS};color:#22304d;white-space:nowrap;padding-bottom:3.6mm}
 .sb .sd b{display:inline-block;min-width:34mm;border-bottom:.3mm dotted #7a869e;color:#0b1a3a;text-align:center;padding:0 1mm}
 .sb .sm{display:flex;justify-content:center;align-items:flex-end}
 .sb .seal{width:var(--seal,22mm);height:var(--seal,22mm);border:.3mm dashed #a3acbf;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;font:600 .6em ${SANS};color:#a3acbf;letter-spacing:.08em}
 .sb.tight .seal{width:calc(var(--seal,22mm) - 2mm);height:calc(var(--seal,22mm) - 2mm)}
-.ft span:last-child{white-space:nowrap;flex:none}
+.ft span{white-space:nowrap}.ft span:first-child{overflow:hidden;text-overflow:ellipsis}.ft span:last-child{flex:none;font-style:normal;font-weight:600;color:#4a5670}
 .ft{margin-top:2mm;padding-top:1.4mm;border-top:.2mm solid #cfd6e3;display:flex;justify-content:space-between;gap:4mm;font:italic .62em/1.3 ${SANS};color:#6a7690}
 .stamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-30deg);font:800 24mm/1 ${SANS};letter-spacing:3mm;color:rgba(179,32,42,.14);white-space:nowrap;pointer-events:none;z-index:5;border:1.6mm solid rgba(179,32,42,.14);padding:3mm 7mm;border-radius:4mm}
 .ids{display:grid;grid-template-columns:repeat(3,1fr);border:.3mm solid #b9c3d6;border-radius:1.2mm;margin:2.4mm 0 1.6mm;font:.8em ${SANS};overflow:hidden}
@@ -413,14 +414,14 @@ body{background:#d9dee7;color:#14203a;font-family:${SERIF};-webkit-print-color-a
 .aw .sg{width:100%;padding-top:8mm}.aw .sg .s{max-width:64mm}
 .th-royal .tl span{border-radius:0;box-shadow:0 0 0 .55mm #fff,0 0 0 1mm var(--c2),0 0 0 1.35mm #fff,0 0 0 1.6mm var(--c1)}
 .th-royal .sn{letter-spacing:.04em}`;
-const FIT_JS=`function fit(){var a=document.querySelectorAll('.in');for(var i=0;i<a.length;i++){(function(el){var base=parseFloat(el.getAttribute('data-fs')||'11'),s=base,n=0,lh=1.95,tk=1;
+const FIT_JS=`function fit(){var a=document.querySelectorAll('.in');for(var i=0;i<a.length;i++){(function(el){var base=parseFloat(el.getAttribute('data-fs')||'11'),s=base,n=0,lh=1.6,tk=1;
 function set(){el.style.fontSize=s.toFixed(2)+'pt';el.style.setProperty('--lh',lh.toFixed(2));el.style.setProperty('--tk',tk.toFixed(2))}
 function over(){return el.scrollHeight>el.clientHeight+1}set();
 while(over()&&n<80){s-=.2;set();n++}
 if(el.parentNode.className.indexOf('aw')>=0)return;var sg=el.querySelector('.sb,.sg');if(!sg||!sg.previousElementSibling)return;
 function free(){var p=sg.previousElementSibling;return sg.offsetTop-(p.offsetTop+p.offsetHeight)}
 var maxS=Math.min(base+1.6,14.6),m=0;
-while(free()>22&&m<90){var ps=s,pl=lh,pt=tk;if(s<maxS)s+=.15;if(lh<2.25)lh+=.02;if(tk<1.9)tk+=.05;if(s===ps&&lh===pl&&tk===pt)break;set();if(over()||free()<10){s=ps;lh=pl;tk=pt;set();break}m++}})(a[i])}}`;
+while(free()>22&&m<90){var ps=s,pl=lh,pt=tk;if(s<maxS)s+=.15;if(lh<1.78)lh+=.012;if(tk<1.45)tk+=.03;if(s===ps&&lh===pl&&tk===pt)break;set();if(over()||free()<10){s=ps;lh=pl;tk=pt;set();break}m++}})(a[i])}}`;
 const MEDAL=`<svg viewBox="0 0 60 84" xmlns="http://www.w3.org/2000/svg"><path d="M14 0h12l8 30H22z" fill="#1b2f5b"/><path d="M46 0H34l-8 30h12z" fill="#b3202a"/><circle cx="30" cy="54" r="26" fill="#c9a227"/><circle cx="30" cy="54" r="20.5" fill="#e3c35a" stroke="#a27a0e" stroke-width="1.5"/><path d="M30 40l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2L30 61l-8.2 4.4 1.6-9.2-6.7-6.5 9.2-1.3z" fill="#fff8de" stroke="#a27a0e" stroke-width="1"/></svg>`;
 const t_=x=>{x=x==null?'':String(x).trim();return x?esc(x):'<span class="bl"></span>'};
 const V=(x,w)=>{x=x==null?'':String(x).trim();return x?`<span class="v${x.length<=26?' nw':''}">${esc(x)}</span>`:`<span class="bl"${w?` style="min-width:${w}mm"`:''}></span>`};
@@ -430,10 +431,10 @@ const meta=(r,lab)=>`<div class="mt"><span>${lab||'Ref. No.'}: <b>${r.ref?esc(r.
 const prin=()=>SET().principal?esc(SET().principal):'';
 function sigs(list,seal){const it=list.map(x=>`<div class="s">${esc(x[0])}<small>${x[1]||'&nbsp;'}</small></div>`);if(seal)it.splice(it.length-1,0,'<div class="seal">SCHOOL SEAL</div>');return `<div class="sg">${it.join('')}</div>`}
 function sigBlock(r,left){const L=left==='date'?`<div class="sd">Date: <b>${r.data&&r.data.issueDate?fd(r.data.issueDate):'&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'}</b></div>`:`<div class="s">${esc(left[0])}<small>${left[1]||'&nbsp;'}</small></div>`;
- return `<div class="sb${r.type==='tc'||r.type==='tcapp'?' tight':''}"><div class="sl">${L}</div><div class="sm">${+SET().sealMM===0?'':'<div class="seal">SCHOOL SEAL</div>'}</div><div class="sr"><div class="s">${Array.isArray(left)&&left[2]?esc(left[2]):'Principal'}<small>${prin()||'St. James H.S. School'}</small></div></div></div>`}
-const foot=r=>`<div class="ft"><span>Issued on the basis of school records. Not valid without the Principal's signature and the school seal. Any overwriting makes it invalid.</span><span>${r.ref?esc(r.ref):''}</span></div>`;
-const photo=d=>d.photo&&d.photo.indexOf('data:')===0?`<div class="ph has"><img src="${d.photo}" alt=""></div>`:(d.photoBox===false?'':`<div class="ph">Affix recent passport-size photograph<br>(attested by the Principal)</div>`);
-const PSIG=()=>['Principal',prin()||'St. James H.S. School'];
+ return `<div class="sb${r.type==='tc'||r.type==='tcapp'?' tight':''}"><div class="sl">${L}</div><div class="sm">${+SET().sealMM===0?'':'<div class="seal">SCHOOL SEAL</div>'}</div><div class="sr">${(()=>{const lb=Array.isArray(left)&&left[2]?esc(left[2]):'Principal',pn=prin();return pn?`<div class="s">${pn}<small class="rl">${lb}</small></div>`:`<div class="s">${lb}<small>St. James H.S. School</small></div>`})()}</div></div>`}
+const foot=r=>`<div class="ft"><span>Issued on the basis of school records. Not valid without the Principal's signature and the school seal.</span><span>${r.ref?esc(r.ref):''}</span></div>`;
+const photo=d=>d.photo&&d.photo.indexOf('data:')===0?`<div class="ph has"><img src="${d.photo}" alt=""></div>`:'';
+const PSIG=()=>prin()?[SET().principal,'<b style="color:#14203a;font-weight:600">Principal</b>']:['Principal','St. James H.S. School'];
 function nameLine(d,p){return `${p.ttl?p.ttl+' ':''}${V(up(d.name),60)}`}
 function parents(d,p){const f=d.father,m=d.mother;if(f&&m)return `${p.child} of Shri ${V(f)} and Smt. ${V(m)}`;if(f)return `${p.child} of ${V(f)}`;return `${p.child} of ${V('',55)}`}
 function admDob(d,p){return `${p.His} Admission No. is ${V(d.adm,22)} and ${p.his} date of birth as per the school Admission &amp; Withdrawal Register is ${V(fd(d.dob),26)}${d.dob?` (${esc(dateWords(d.dob))})`:''}.`}
@@ -559,9 +560,10 @@ function frameSvg(land,th){const W=land?297:210,H=land?210:297,st=(c,w)=>`style=
  else if(th==='classic')s=R(5,'--c1',1.1)+R(6.8,'--c2',.4)+R(7.6,'--c1',.15)+corners(`<rect x="5.2" y="5.2" width="3.2" height="3.2" transform="rotate(45 6.8 6.8)" style="fill:var(--c2);stroke:#fff;stroke-width:.3"/><circle cx="6.8" cy="6.8" r=".5" style="fill:#fff"/><path d="M9.2 14.2V9.2H14.2" ${st('--c2',.35)}/>`);
  else s=`<rect x="5.65" y="5.65" width="${W-11.3}" height="${H-11.3}" rx="1" ${st('--c1',1.3)}/>`+R(7.45,'--c2',.35)+corners(`<path d="M8.5 14V8.5H14" ${st('--c2',.7)}/>`);
  return `<svg class="frm" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${s}</svg>`}
+const wmz=()=>{const v=SET().wmSize;if(v==null)return SET().watermark===false?0:.5;return Math.max(0,Math.min(100,+v||0))/100};
 function pageHtml(r,opt){opt=opt||{};const fn=R[r.type];if(!fn)return'';const o=fn(r.data||{},r);
  const stamp=r.status==='cancelled'?'CANCELLED':opt.dup?'DUPLICATE':'';
- return `<section class="pg${o.land?' land aw':''} th-${dsg()}" style="--lift:${SET().sigLift==null?6:Math.max(0,Math.min(30,+SET().sigLift||0))}mm;--seal:${SET().sealMM==null?20:Math.max(0,Math.min(32,+SET().sealMM||0))}mm">${frameSvg(o.land,dsg())}${SET().watermark!==false?`<div class="wm" style="background-image:url('${WM}')"></div>`:''}${stamp?`<div class="stamp">${stamp}</div>`:''}<div class="in" data-fs="${o.fs||11}">${o.html}</div></section>`}
+ return `<section class="pg${o.land?' land aw':''} th-${dsg()}" style="--wmz:${wmz()};--lift:${SET().sigLift==null?6:Math.max(0,Math.min(30,+SET().sigLift||0))}mm;--seal:${SET().sealMM==null?20:Math.max(0,Math.min(32,+SET().sealMM||0))}mm">${frameSvg(o.land,dsg())}${wmz()>0?`<div class="wm" style="background-image:url('${WM}')"></div>`:''}${stamp?`<div class="stamp">${stamp}</div>`:''}<div class="in" data-fs="${o.fs||11}">${o.html}</div></section>`}
 function docHtml(title,pages,land,mode){
  const tail=mode==='print'?`window.onload=function(){fit();setTimeout(function(){fit();window.print()},800)};`:mode==='preview'?`function z(){var p=document.querySelector('.pg');if(!p)return;var w=p.offsetWidth+24;document.body.style.zoom=Math.min(1,(window.innerWidth)/w)}window.onload=function(){fit();z();setTimeout(function(){fit();z()},600)};window.onresize=z;`:`window.onload=function(){fit()};`;
  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,700&display=swap" rel="stylesheet"><style>@page{size:A4 ${land?'landscape':'portrait'};margin:0}${CERT_CSS}</style></head><body>${pages}<script>${FIT_JS}${tail}<\/script></body></html>`}
@@ -671,7 +673,7 @@ function fieldHtml(f,v){const id='f_'+f.k,req=f.req?' <span class="rq">*</span>'
   case 'chk':{const a=Array.isArray(v)?v:[];return lab(`<div class="chk">${f.opts.map(o=>`<label><input type="checkbox" data-chk="${f.k}" value="${esc(o)}"${a.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`,'div')}
   case 'depts':{const a=Array.isArray(v)&&v.length?v:DEPTS.map(n=>({n,s:'Cleared',m:''}));return lab(`<table class="tbl" id="deptT"><thead><tr><th>Department</th><th style="width:130px">Status</th><th>Remarks</th><th style="width:40px"></th></tr></thead><tbody>${a.map(deptRow).join('')}</tbody></table><div style="margin-top:8px"><button type="button" class="btn sm" data-addrow="dept">+ Add department</button></div>`,'div')}
   case 'fees':{const a=Array.isArray(v)&&v.length?v:FEE_HEADS.map(h=>({h,p:'',a:''}));return lab(`<table class="tbl" id="feeT"><thead><tr><th>Fee head</th><th style="width:150px">Period</th><th style="width:130px">Amount (₹)</th><th style="width:40px"></th></tr></thead><tbody>${a.map(feeRow).join('')}</tbody><tfoot><tr><td colspan="2" style="text-align:right">Total</td><td id="feeTot">₹ 0</td><td></td></tr></tfoot></table><div style="margin-top:8px"><button type="button" class="btn sm" data-addrow="fee">+ Add fee head</button></div>`,'div')}
-  case 'photo':return lab(`<div class="photo"><div class="pv" id="pv">${S.photo?`<img src="${S.photo}" alt="">`:'No photo'}</div><div class="acts"><button type="button" class="btn sm" data-photo="add">📷 Add / change photo</button>${S.photo?'<button type="button" class="btn sm dan" data-photo="del">Remove</button>':''}<label class="chk" style="width:100%"><label><input type="checkbox" id="photoBox"${S.draft&&S.draft.photoBox===false?'':' checked'}>Print an empty photo box when there is no photo</label></label></div></div>`,'div');
+  case 'photo':return lab(`<div class="photo"><div class="pv" id="pv">${S.photo?`<img src="${S.photo}" alt="">`:'No photo'}</div><div class="acts"><button type="button" class="btn sm" data-photo="add">📷 Add / change photo</button>${S.photo?'<button type="button" class="btn sm dan" data-photo="del">Remove</button>':''}<small class="mut" style="width:100%">Optional – printed only if you add one.</small></div></div>`,'div');
   default:return lab(`<input id="${id}" type="text" value="${esc(v)}"${lst}${f.up?' style="text-transform:uppercase"':''} autocomplete="off">`)}}
 const deptRow=x=>`<tr><td><input data-dn value="${esc(x.n||'')}"></td><td><select data-ds>${['Cleared','Pending','N.A.',''].map(o=>`<option value="${o}"${(x.s||'')===o?' selected':''}>${o||'—'}</option>`).join('')}</select></td><td><input data-dm value="${esc(x.m||'')}"></td><td><button type="button" class="x" data-delrow>✕</button></td></tr>`;
 const feeRow=x=>`<tr><td><input data-fh value="${esc(x.h||'')}"></td><td><input data-fp value="${esc(x.p||'')}" placeholder="e.g. Apr–Mar"></td><td><input data-fa type="number" inputmode="decimal" value="${esc(x.a||'')}"></td><td><button type="button" class="x" data-delrow>✕</button></td></tr>`;
@@ -687,7 +689,7 @@ function collect(){const t=TYPES[S.type],d={};
   else if(f.t==='chk')d[k]=$$(`[data-chk="${k}"]:checked`).map(i=>i.value);
   else if(f.t==='depts')d[k]=$$('#deptT tbody tr').map(tr=>({n:tr.querySelector('[data-dn]').value.trim(),s:tr.querySelector('[data-ds]').value,m:tr.querySelector('[data-dm]').value.trim()})).filter(x=>x.n);
   else if(f.t==='fees')d[k]=$$('#feeT tbody tr').map(tr=>({h:tr.querySelector('[data-fh]').value.trim(),p:tr.querySelector('[data-fp]').value.trim(),a:tr.querySelector('[data-fa]').value.trim()})).filter(x=>x.h||x.a);
-  else if(f.t==='photo'){d.photo=S.photo||'';d.photoBox=$('#photoBox')?$('#photoBox').checked:true}
+  else if(f.t==='photo'){d.photo=S.photo||'';d.photoBox=false}
   else{const el=$('#f_'+k);if(el){let v=el.value.trim();if(f.up)v=v.toUpperCase();d[k]=v}else if(S.draft&&S.draft[k]!=null)d[k]=S.draft[k]}}
  return d}
 function updateHints(){if(!$('#frm'))return;const g=k=>{const e=$('#f_'+k);return e?e.value:''},H=(k,t)=>{const e=$('#h_'+k);if(e)e.textContent=t||''};
@@ -853,7 +855,7 @@ function settingsView(){const s=SET(),c=s.school,dis=S.canSet?'':' disabled',I=(
  <label class="f"><span>Working session</span><select data-s="current"${dis}>${sessions().map(x=>`<option${x===s.current?' selected':''}>${x}</option>`).join('')}</select></label>
  <label class="f"><span>Add a new session</span><input id="newSess" placeholder="e.g. 2027-28"${dis}></label>
  <label class="f w2"><span>Certificate design</span><select data-s="design"${dis}>${[['original','Original – navy border, gold lines'],['classic','Classic – navy & gold, diamond corners'],['royal','Royal – maroon & gold']].map(x=>`<option value="${x[0]}"${(['original','classic','royal'].includes(s.design)?s.design:'original')===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></label>
- <div class="f w2"><span>On the paper</span><div class="chk"><label><input type="checkbox" data-s="watermark"${s.watermark!==false?' checked':''}${dis}>School crest watermark behind the text</label></div></div>
+ <label class="f"><span>School crest watermark size</span><select data-s="wmSize"${dis}>${[[0,'Off'],[25,'25 %'],[50,'50 %'],[75,'75 %'],[100,'100 % (large)']].map(x=>`<option value="${x[0]}"${(s.wmSize==null?(s.watermark===false?0:50):+s.wmSize)===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></label>
  ${S.isAdmin?`<div class="gh">Who can issue</div><label class="f w2"><span>Certificate clerks – Gmail addresses, one per line (the Admin, Principal and Exam In-Charge can always issue)</span><textarea data-s="clerks" placeholder="office.sjs@gmail.com">${esc((s.clerks||[]).join('\n'))}</textarea></label>`:''}
  </div></div>
  <div class="card" style="margin-top:14px"><h2 style="font-size:16px">Records and backup</h2><p class="small mut" style="margin:4px 0 12px">Bring in the TCs already kept in Excel (the TC_Records sheet of ST. JAMES TC ISSUE FORM), save everything to Excel, or keep a backup file.</p>
@@ -861,7 +863,7 @@ function settingsView(){const s=SET(),c=s.school,dis=S.canSet?'':' disabled',I=(
  <p class="small mut" style="margin-top:12px">${S.mode==='cloud'?`Signed in as <b>${esc(S.user&&S.user.email||'')}</b> · ${esc(S.roleName||'')} · records are saved in the SJS App's Firebase and kept on this phone for offline use.`:'<b>This device only</b> – records are saved on this phone. Open the SJS App online and sign in to upload them.'}</p></div>
  ${S.isAdmin||S.mode!=='cloud'?`<div class="card" style="margin-top:14px"><h2 style="font-size:16px">Firestore rules (Admin, one time)</h2><p class="small mut" style="margin:4px 0 10px">Firebase console → Firestore Database → Rules: paste this just above the last two closing <b>}</b> braces, then Publish.</p><code class="rules" id="rulesTxt">${esc(RULES)}</code><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="copyrules">Copy rules</button></div></div>`:''}`}
 function readSettings(){const s=clone(SET());$$('[data-s]').forEach(el=>{const k=el.dataset.s;let v=el.type==='checkbox'?el.checked:el.value.trim();
- if(k==='sigLift')v=v===''?6:Math.max(0,Math.min(30,+v||0));if(k==='sealMM')v=v===''?20:Math.max(0,Math.min(32,+v||0));if(k==='houses')v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='clerks')v=v.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));
+ if(k==='wmSize')v=+v||0;if(k==='sigLift')v=v===''?6:Math.max(0,Math.min(30,+v||0));if(k==='sealMM')v=v===''?20:Math.max(0,Math.min(32,+v||0));if(k==='houses')v=v.split(',').map(x=>x.trim()).filter(Boolean);if(k==='clerks')v=v.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));
  if(k.startsWith('school.'))s.school[k.slice(7)]=v;else s[k]=v});const ns=($('#newSess')||{}).value;if(ns&&/^\d{4}-\d{2}$/.test(ns.trim())){s.sessions=[...new Set([...(s.sessions||[]),ns.trim()])];s.current=ns.trim()}return s}
 
 /* =====================================================================
