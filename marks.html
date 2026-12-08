@@ -47,7 +47,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='88';
+const VER='89';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -834,11 +834,17 @@ function cardHTML(cid,R,r,o){if(cardOf(R.S)==='first')return firstCard(cid,R,r,o
   const jr=cardOf(S)==='jr';
   /* ----- scholastic table: normal layout, or the Pre-Primary layout with aspects (Written, Oral …) under each subject ----- */
   const kg=subs.some(s=>s.asp),lc=kg?2:1,tc=t=>t.comps.length+(kg?(multi?4:3):2),shr=100/mainT(S).length;
-  const totRow=`<tr class="tot"><td class="l" colspan="${lc}">GRAND TOTAL</td>${shown.map(t=>{const q=termTot(r,SL,t.id);return `<td colspan="${t.comps.length+(kg?1:0)}"></td><td>${q.m?fmt(q.g)+'<small>/'+fmt(q.m)+'</small>':''}</td>${kg&&multi?'<td></td>':''}<td>${q.m?grade(q.p,S):''}</td>`}).join('')}${multi?`<td>${r.any?fmt(r.tot):''}</td><td>${r.g}</td>`:''}${jr?`<td class="stars">${stars(r.p)}</td>`:''}</tr>`;
+  /* GRAND TOTAL = sum of the subject totals printed on the card, out of the full marks of every subject the student takes (5 subjects × 100 = 500) – the same in Term-I, Term-II and Final */
+  const r1=v=>Math.round(v*10)/10,sFull=(t,x)=>t.comps.reduce((a,cp)=>{const df=cdef(cp,x);return a+(df.na?0:+df.wt||0)},0),MTl=mainT(S);
+  const cntS=subs.filter(x=>!x.graded&&(shown.some(t=>r.sub[x.key].T[t.id].has)||(multi&&r.sub[x.key].has)));
+  const GT=t=>{let g=0,m=0,h=false;cntS.forEach(x=>{const T=r.sub[x.key].T[t.id];m+=sFull(t,x);if(T&&T.has){h=true;g+=r1(T.got)}});g=r1(g);return{g,m,h,p:h&&m?g/m*100:null}};
+  const GF=(()=>{let g=0,m=0,h=false;cntS.forEach(x=>{const q=r.sub[x.key];m+=S.final==='last'?sFull(MTl[MTl.length-1],x):100;if(q.has&&q.mx>0){h=true;g+=r1(q.got)}});g=r1(g);return{g,m,h,p:h&&m?g/m*100:null}})();
+  const gtx=q=>q.h&&q.m?'<b>'+fmt(q.g)+'</b> / '+fmt(q.m):'';
+  const totRow=`<tr class="tot"><td class="l" colspan="${lc}">GRAND TOTAL</td>${shown.map(t=>{const q=GT(t);return `<td colspan="${t.comps.length+(kg?1:0)}"></td><td style="white-space:nowrap">${gtx(q)}</td>${kg&&multi?'<td></td>':''}<td>${q.h?grade(q.p,S):''}</td>`}).join('')}${multi?`<td style="white-space:nowrap">${gtx(GF)}</td><td>${GF.h?grade(GF.p,S):''}</td>`:''}${jr?`<td class="stars">${stars(r.p)}</td>`:''}</tr>`;
   let sch;
   if(!kg)sch=`<tr><th class="l" rowspan="2" style="width:${jr?16:22}%">Subject</th>${shown.map(t=>`<th colspan="${t.comps.length+2}">${esc(t.name)}</th>`).join('')}${multi?`<th colspan="2">${finLabel}</th>`:''}${jr?'<th rowspan="2">Stars</th>':''}</tr>
    <tr>${shown.map(t=>t.comps.map(cp=>`<th>${clab(cp)}</th>`).join('')+`<th>Total<br><small>(${tmax(t)})</small></th><th>Grade</th>`).join('')}${multi?'<th>Marks</th><th>Grade</th>':''}</tr>
-   ${subs.map(s=>{const x=r.sub[s.key];return `<tr><td class="l"><b>${esc(s.name)}</b>${s.graded?' *':''}</td>${shown.map(t=>{const T=x.T[t.id];return T.cells.map((q,i)=>`<td${srC&&t.comps[i].kind&&q.v!==undefined&&q.v!=='AB'&&!q.na&&below(+q.v,q.em)&&S.sepPass?' class="f"':''}>${ctxt({...q,kind:t.comps[i].kind})}</td>`).join('')+`<td ${T.has&&T.mx>0&&(below(T.got,T.mx)||T.failSep)?'class="f"':''}><b>${T.has&&T.mx>0?fmt(T.got)+(T.mx!==tmax(t)?'<small>/'+fmt(T.mx)+'</small>':''):''}</b></td><td>${T.mx>0?grade(T.p,S):''}</td>`}).join('')}${multi?`<td ${x.fail?'class="f"':''}><b>${x.has&&x.mx>0?fmt(x.got)+(x.grace?'†':''):''}</b></td><td><b>${x.mx>0?x.g:''}</b></td>`:''}${jr?`<td class="stars">${x.has&&x.mx>0?stars(x.p):''}</td>`:''}</tr>`}).join('')}`;
+   ${subs.map(s=>{const x=r.sub[s.key];return `<tr><td class="l"><b>${esc(s.name)}</b>${s.graded?' *':''}</td>${shown.map(t=>{const T=x.T[t.id];return T.cells.map((q,i)=>`<td${srC&&t.comps[i].kind&&q.v!==undefined&&q.v!=='AB'&&!q.na&&below(+q.v,q.em)&&S.sepPass?' class="f"':''}>${ctxt({...q,kind:t.comps[i].kind})}</td>`).join('')+`<td ${T.has&&T.mx>0&&(below(T.got,T.mx)||T.failSep)?'class="f"':''}><b>${T.has&&T.mx>0?fmt(T.got):''}</b></td><td>${T.mx>0?grade(T.p,S):''}</td>`}).join('')}${multi?`<td ${x.fail?'class="f"':''}><b>${x.has&&x.mx>0?fmt(x.got)+(x.grace?'†':''):''}</b></td><td><b>${x.mx>0?x.g:''}</b></td>`:''}${jr?`<td class="stars">${x.has&&x.mx>0?stars(x.p):''}</td>`:''}</tr>`}).join('')}`;
   else sch=`<tr><th class="l" rowspan="2">Subject</th><th class="l" rowspan="2">Aspect</th>${shown.map(t=>`<th colspan="${tc(t)}">${esc(t.name)} <small>(${tmax(t)} marks)</small></th>`).join('')}${multi?`<th colspan="2">Final <small>(${shown.map(t=>esc(t.name)+' '+Math.round(shr)+'%').join(' + ')})</small></th>`:''}${jr?'<th rowspan="2">Stars</th>':''}</tr>
    <tr>${shown.map(t=>'<th>Max.</th>'+t.comps.map(cp=>`<th>${esc(cp.name)}</th>`).join('')+`<th>Total</th>${multi?`<th>${Math.round(shr)}%</th>`:''}<th>Grade</th>`).join('')}${multi?'<th>Marks<br><small>(100)</small></th><th>Grade</th>':''}</tr>
    ${subs.map(s=>{const x=r.sub[s.key],A=s.asp||[null],n=A.length+(s.asp?1:0);
@@ -885,7 +891,7 @@ ${sumBlk}`}
   <div class="st">Scholastic Areas</div>
   <table class="g${kg?' kg':''}">${sch}
    ${soloT?'':totRow}
-   ${soloT?'':[['PERCENTAGE',t=>pc(tq(t).p),pc(r.p)],['GRADE',t=>tq(t).g||'–',r.g||'–'],...(o.rank===false?[]:[['RANK IN CLASS',t=>{const q=tq(t);return q.rank?q.rank+' / '+TR(t).rows.filter(z=>z.any).length:'–'},r.rank?r.rank+' / '+n:'–']]),['ATTENDANCE',attT,finA?(attP=finA.p,attW=finA.w,attP+(attW?' / '+attW+' ('+pc(attP/attW*100)+')':'')):attH.length?attP+(attW?' / '+attW+' ('+pc(attP/attW*100)+')':''):'–'],['RESULT',t=>rs(tq(t)),rs(r)]]
+   ${soloT?'':[['PERCENTAGE',t=>pc(GT(t).p),multi?pc(GF.p):pc(r.p)],['GRADE',t=>GT(t).h?grade(GT(t).p,S)||'–':'–',multi?(GF.h?grade(GF.p,S):'–'):r.g||'–'],...(o.rank===false?[]:[['RANK IN CLASS',t=>{const q=tq(t);return q.rank?q.rank+' / '+TR(t).rows.filter(z=>z.any).length:'–'},r.rank?r.rank+' / '+n:'–']]),['ATTENDANCE',attT,finA?(attP=finA.p,attW=finA.w,attP+(attW?' / '+attW+' ('+pc(attP/attW*100)+')':'')):attH.length?attP+(attW?' / '+attW+' ('+pc(attP/attW*100)+')':''):'–'],['RESULT',t=>rs(tq(t)),rs(r)]]
      .map(([lab,f,ov])=>`<tr class="xr"><td class="l" colspan="${lc}">${lab}</td>${shown.map(t=>`<td colspan="${tc(t)}">${f(t)}</td>`).join('')}${multi?`<td colspan="2">${ov}</td>`:''}${jr?'<td></td>':''}</tr>`).join('')}</table>
   <div class="two"><div style="flex:0 0 ${o.chart!==false&&chart.length?'39%':'100%'}"><div class="st b">${jr?'My Skills &amp; Habits':'Co-Scholastic Areas'} <small style="text-transform:none;font-weight:400">(${cosScale(S).length}-point grade)</small></div>
     <table class="g"><tr><th class="l">Area</th>${shown.map(t=>`<th>${soloT?'Grade':esc(t.name)}</th>`).join('')}</tr>${areas.map(a=>`<tr><td class="l">${esc(a)}</td>${shown.map(t=>`<td><b>${esc(sv(ak(t,a)))}</b></td>`).join('')}</tr>`).join('')}</table>${o.chart!==false&&chart.length?'':health}</div>
