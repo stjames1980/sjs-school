@@ -47,7 +47,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='89';
+const VER='90';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -789,7 +789,7 @@ function firstCard(cid,R,r,o){const {S,SL}=R,D=C[cid],c=cls(cid),st=r.st,sc=cfg(
   <div class="f_rm${remark?'':' f_ln'}"><b>Class Teacher's Remarks:</b> ${esc(remark)}</div>
   <div class="f_rs${bad?' f_bad':''}"><div>Result: ${res}</div><span>${o.date?'Date of issue: '+esc(fmtD(o.date)):''}${o.reopen?(o.date?'<br>':'')+'School reopens on: '+esc(fmtD(o.reopen)):''}</span></div>
   <div class="f_bt"><div class="f_sig">${[[ct,'Class Teacher'],[principalName(),'Principal'],[st.father||st.parent||st.mother||'','Parent / Guardian']].map(([nm,l])=>`<div>${esc(nm)||'&nbsp;'}<b>${l}</b></div>`).join('')}</div>
-   <div class="f_seal"><span>Principal's seal</span></div>
+   <div class="f_seal"><span style="visibility:hidden">Principal's seal</span></div>
    <div class="f_gs"><b>Grading System:</b>${gr.map((g,i,a)=>`<span><i>${esc(g.g)}</i> ${g.min>0?g.min+'–'+(i?a[i-1].min-1:100):'below '+(i?a[i-1].min:100)}${words[i]?' '+words[i]:''}</span>`).join('')}</div></div>
   </div></div>`}
 const FITJS=`(function(){var M0=96/25.4;document.querySelectorAll('.fc').forEach(function(c){var h=c.offsetHeight,t=284.7*M0;if(h>t+2){c.style.zoom=t/h;return}var bt=c.querySelector('.f_bt'),rs=c.querySelector('.f_rs');if(!bt||!rs)return;var g=bt.getBoundingClientRect().top-rs.getBoundingClientRect().bottom,bl=c.querySelectorAll('.f_pf,.f_lr,.f_sk,.f_tri,.f_rm,.f_rs,h3');if(g>3*M0&&bl.length){var e=Math.min(g*0.8/bl.length,2.2*M0);[].forEach.call(bl,function(x){x.style.marginTop=(parseFloat(getComputedStyle(x).marginTop)+e)+'px'})}});})();(function(){var MM=96/25.4;document.querySelectorAll('.card').forEach(function(c){var PG=284.7*MM,hh=c.offsetHeight;if(!c.classList.contains('fc')&&hh>PG+2){var W0=198*MM,z=(PG-1)/hh;c.style.boxSizing='border-box';c.style.maxWidth='none';c.style.width=(W0/z)+'px';c.style.minHeight='0';var h2=c.offsetHeight;if(h2>(PG-1)/z){z=(PG-1)/h2;c.style.width=(W0/z)+'px'}c.style.minHeight=((PG-1)/z)+'px';c.style.zoom=z;return}   /* too much for one page (many subjects): shrink the whole card, keeping it the full width and height of the page so the margins stay equal */
@@ -901,7 +901,7 @@ ${sumBlk}`}
   <div class="bx"><b>Class Teacher's Remarks:</b> ${esc(remark)}</div>
   <div class="bx"><span class="res">Result: ${resTxt}</span>${o.date?`<span style="float:right">Date: <b>${esc(fmtD(o.date))}</b></span>`:''}${o.reopen?`<div style="margin-top:2px">School reopens on: <b>${esc(fmtD(o.reopen))}</b></div>`:''}</div>
   <div class="bot"><div class="sig nm3">${[[ct,'Class Teacher'],[principalName(),'Principal'],[st.father||st.parent||st.mother||'','Parent / Guardian']].map(([n,l])=>`<div><b>${esc(n)||'&nbsp;'}</b><br>${l}</div>`).join('')}</div>
-   <div class="seal"><span>Principal's Seal</span></div>
+   <div class="seal"><span style="visibility:hidden">Principal's Seal</span></div>
    <div class="ins"><div class="it">INSTRUCTIONS</div><div class="is">Scholastic Areas: ${gradesOf(S).length}-Point Grading Scale</div>
     <table class="g"><tr>${gradesOf(S).map(g=>`<th>${esc(g.g)}</th>`).join('')}</tr><tr>${gradesOf(S).map((g,i,a)=>`<td>${g.min>0?g.min+'% – '+(i?a[i-1].min-1:100)+'%':(i?a[i-1].min-1:100)+'% &amp; below'}</td>`).join('')}</tr></table>
     <div class="nb"><b>NB:</b> The pass mark is ${cfg().pass}% in each subject${S.sepPass?', in theory and practical separately':''}.${multi&&S.final!=='last'?' Final = '+shown.map(t=>esc(t.name)+' '+Math.round(100/shown.length)+'%').join(' + ')+'.':''}${S.terms.some(t=>t.comps.some(c=>c.name==='SEA'))?' SEA = Subject Enrichment Activity.':''}${shortH&&S.terms.some(t=>t.comps.some(q=>/^(note ?book|half ?yearly)$/i.test(q.name)))?' NB = Note Book, Hly = Half Yearly.':''}${subs.some(s=>s.graded)?' * Graded subject, not counted in the total.':''}${anyGrace?' † Includes grace marks given by the Result Review Committee.':''}${jr?(dn.includes('dn3')?' ':'<br>')+'<b>Stars:</b> ★★★★★ Excellent · ★★★★ Very good · ★★★ Good · ★★ Fair · ★ Needs more help':''}</div></div></div></div>`}
