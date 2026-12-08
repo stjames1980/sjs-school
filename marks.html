@@ -46,7 +46,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='85';
+const VER='86';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -1051,7 +1051,10 @@ function entryText(){const L=entryList().filter(x=>!['na','err','nost','nosub'].
   return t+'\nKindly complete the marks entry in SJS App → Exams and Results → Enter Marks.'}
 function entryPrint(){const L=entryList().filter(x=>x.state!=='na'),n=entryName();
   const rows=L.map((x,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(classLabel(x.k))}</b></td><td>${ENST[x.state][1]}</td><td>${x.tot?x.done+' / '+x.tot:'–'}</td><td class="l">${x.state==='part'?x.pend.map(p=>esc(noCode(p.s.name))+' <small>'+p.n+'/'+p.need+(subjTeacher(x.k,p.s)?' – '+esc(subjTeacher(x.k,p.s)):'')+'</small>').join('; '):x.state==='none'?'All subjects':''}</td></tr>`).join('');
-  printDoc('Marks Entry Status – '+n,'portrait',headHTML('MARKS ENTRY STATUS',n+' · as on '+entryWhen())+`<table class="g"><tr><th>#</th><th class="l">Class</th><th>Status</th><th>Subjects complete</th><th class="l">Still to enter (students with marks / students) – teacher</th></tr>${rows}</table><p style="font-size:10px">A subject is complete when every student who takes it has a mark or AB.</p>`+sigHTML(['Exam In-Charge','Principal']))}
+  /* always one A4 page: compact rows, and if the list is still longer than the page the whole sheet is shrunk to fit (keeping the full page width) */
+  const css=`<style>#onep table.g th,#onep table.g td{padding:2px 4px;line-height:1.2}#onep table.g td{font-size:10px}#onep table.g td small{font-size:8.5px}#onep table.g td:nth-child(3),#onep table.g td:nth-child(4){white-space:nowrap}#onep .sig{margin-top:22px!important}</style>`;
+  const fit=`<script>(function(){var MM=96/25.4,c=document.getElementById('onep'),PG=284*MM,W0=198*MM,h=c.offsetHeight;if(h<=PG)return;var z=PG/h;for(var i=0;i<4;i++){c.style.width=(W0/z)+'px';h=c.offsetHeight;z=Math.min(z,PG/h)}c.style.width=(W0/z)+'px';c.style.zoom=z})();<\/script>`;
+  printDoc('Marks Entry Status – '+n,'portrait',css+'<div id="onep">'+headHTML('MARKS ENTRY STATUS',n+' · as on '+entryWhen())+`<table class="g"><tr><th>#</th><th class="l">Class</th><th>Status</th><th>Subjects complete</th><th class="l">Still to enter (students with marks / students) – teacher</th></tr>${rows}</table><p style="font-size:9.5px;margin:4px 0 0">A subject is complete when every student who takes it has a mark or AB.</p>`+sigHTML(['Exam In-Charge','Principal'])+'</div>'+fit)}
 function entryWire(m){const b=$('#entB');if(b)b.onclick=async()=>{b.disabled=true;await entryLoad(b);vDash(m)};
   const c=$('#enC');if(c)c.onchange=e=>{M.enC=e.target.value;$('#entOut').innerHTML=entryHTML();entryWire(m)};
   const f=$('#enF');if(f)f.onchange=e=>{M.enF=e.target.value;$('#entOut').innerHTML=entryHTML();entryWire(m)};

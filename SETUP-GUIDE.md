@@ -284,3 +284,6 @@ Upload `marks.html` and `sw.js`.
   - Do it when nobody is entering marks; then tap **Reload the page**. Other phones show the restored marks when they open the app again.
 - **Firestore rules:** this version adds the rules for **subject teachers** (`mk_alloc`) and the **change history** (`mk_log`), which were missing from `firestore.rules`. **Publish the new `firestore.rules` once** (Firebase console → Firestore Database → Rules → delete everything → paste the whole file → Publish).
 - Upload these files: `marks.html`, `sw.js`, `firestore.rules`, `SETUP-GUIDE.md` (and, if version 82 was not uploaded yet, also `index.html`, `sjs-nav.js`, `school.html`).
+
+## Version 86 – Marks entry status prints on one page
+- Dashboard → Marks entry status → 🖨 Print now always fits on one A4 page, with the signature lines: rows are more compact, and if the list is still too long the whole sheet is shrunk to fit (full page width kept).
