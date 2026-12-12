@@ -47,7 +47,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='102';
+const VER='103';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -1044,10 +1044,16 @@ async function allExamExport(ks,how){const A=await allExamData(ks),multi=ks.leng
 async function schoolLoad(btn){const out=[];for(const k of SJS.classes){if(btn)btn.textContent='Loading '+classLabel(k)+'…';try{await load(k.id,true);const S=schemeOf(k.id),R={};allViews(S).forEach(([v])=>R[v]=compute(k.id,v));out.push({k,S,R})}catch(e){out.push({k,err:1})}}
   const views=[];out.filter(o=>!o.err).sort((a,b)=>allViews(b.S).length-allViews(a.S).length).forEach(o=>{allViews(o.S).forEach(([v,nm])=>{if(!views.some(x=>x[0]===v))views.push([v,v==='final'?'Final Result':nm])})});
   const fi=views.findIndex(x=>x[0]==='final');if(fi>0){const f=views.splice(fi,1)[0];const pb=views.findIndex(x=>out.some(o=>!o.err&&(o.S.terms.find(t=>t.id===x[0])||{}).solo));views.splice(pb<0?views.length:pb,0,f)}
+  /* combined: e.g. PT-II for the other classes + the Pre-Board for Class X and XII, on one sheet (the separate ones stay) */
+  const solos=[];out.filter(o=>!o.err).forEach(o=>o.S.terms.filter(t=>t.solo).forEach(t=>{let z=solos.find(q=>q.id===t.id);if(!z)solos.push(z={id:t.id,name:t.name,cl:[]});if(!z.cl.includes(o.k.cls))z.cl.push(o.k.cls)}));
+  solos.forEach(z=>{views.filter(x=>String(x[0]).startsWith('c:')&&!/note ?book|\bsea\b|enrichment|portfolio|practical|internal/i.test(x[1])).forEach(x=>{const i=views.indexOf(x);views.splice(i+1,0,[x[0]+'|'+z.id,x[1]+' + '+z.name+' (Class '+z.cl.join(', ')+')'])})});
   M.entry={at:Date.now(),err:out.filter(o=>o.err).map(o=>o.k.id)};if(!M.enC||!entryComps().some(x=>x[0]===M.enC))M.enC=entryDefault();
   M.school={out,views};if(!M.schV||!views.some(x=>x[0]===M.schV))M.schV=views.some(x=>x[0]==='final')?'final':views[0]&&views[0][0]}
+const RV=(x,v)=>{v=String(v);if(!v.includes('|'))return x.R[v];const [a,b]=v.split('|'),q=x.R[b];return q&&q.rows.some(r=>r.any)?q:x.R[a]};
+const RVpb=(x,v)=>{v=String(v);if(!v.includes('|'))return'';const b=v.split('|')[1],q=x.R[b];return q&&q.rows.some(r=>r.any)?((x.S.terms.find(t=>t.id===b)||{}).name||''):''};
+const altTag=(g,v)=>{const n=g.secs.map(s=>RVpb(s.x,v||M.schV)).find(Boolean);return n?' ('+n+')':''};
 function schoolRows(v){const o=M.school.out.filter(x=>!x.err),groups=[];o.forEach(x=>{const n=nc(x.k.cls);let g=groups.find(z=>z.n===n);if(!g)groups.push(g={n,cls:x.k.cls,secs:[]});g.secs.push(x)});
-  return groups.map(g=>{const secs=g.secs.map(x=>({x,R:x.R[v],st:x.R[v]?stats(x.R[v].rows):null}));const rows=secs.filter(s=>s.R).flatMap(s=>s.R.rows.map(r=>({...r})));if(rows.length)rankRows(rows);
+  return groups.map(g=>{const secs=g.secs.map(x=>{const R=RV(x,v);return{x,R,st:R?stats(R.rows):null}});const rows=secs.filter(s=>s.R).flatMap(s=>s.R.rows.map(r=>({...r})));if(rows.length)rankRows(rows);
     return{...g,secs,held:secs.some(s=>s.R),st:rows.length?stats(rows):null,top:rows.filter(r=>r.rank&&r.rank<=3).sort((a,b)=>a.rank-b.rank||b.p-a.p)}})}
 const gradeCount=rows=>{const m={};rows.filter(r=>r.any&&r.g).forEach(r=>m[r.g]=(m[r.g]||0)+1);return Object.entries(m).map(([g,n])=>g+': '+n).join(', ')};
 function schoolTot(G){const T={n:0,app:0,pass:0,sp:0,comp:0,fail:0,sum:0};G.forEach(g=>g.secs.forEach(s=>{if(!s.st)return;T.n+=s.st.n;T.app+=s.st.app;T.pass+=s.st.pass;T.sp+=s.st.sp;T.comp+=s.st.comp;T.fail+=s.st.fail;T.sum+=(s.st.avg||0)*s.st.app}));T.pp=T.app?Math.round(T.pass/T.app*100):0;T.avg=T.app?T.sum/T.app:null;return T}
@@ -1057,7 +1063,7 @@ function schoolHTML(){const v=M.schV,G=schoolRows(v),T=schoolTot(G),pc=x=>x==nul
   <div class="kp" style="margin-top:10px"><div class="k"><b>${T.n}</b><span>Students</span></div><div class="k p"><b>${T.app}</b><span>Appeared</span></div><div class="k g"><b>${T.pass}</b><span>Passed${T.sp?' ('+T.sp+' simple)':''}</span></div><div class="k r"><b>${T.fail+T.comp}</b><span>Not passed</span></div><div class="k y"><b>${T.app?T.pp+'%':'–'}</b><span>School pass %</span></div><div class="k"><b>${pc(T.avg)}</b><span>School average</span></div></div>
   <div class="scroll"><table class="tbl"><tr><th>Class</th><th>Students</th><th>Appeared</th><th>Passed</th><th>Not passed</th><th>Pass %</th><th>Average</th><th>Highest</th><th>Topper(s)</th></tr>
   ${G.map(g=>[...(g.secs.length>1?g.secs:[]).map(s=>s.st?`<tr><td style="padding-left:18px">${esc(classLabel(s.x.k))}</td><td>${s.st.n}</td><td>${s.st.app}</td><td>${s.st.pass}</td><td>${s.st.fail+s.st.comp}</td><td>${s.st.app?s.st.pp+'%':'–'}</td><td>${pc(s.st.avg)}</td><td>${pc(s.st.hi)}</td><td></td></tr>`:''),
-     g.st?`<tr style="font-weight:700;background:var(--soft,#f3f6fb)"><td>Class ${esc(g.cls)}${g.secs.length>1?' (all)':' '+esc(g.secs[0].x.k.section||'')}</td><td>${g.st.n}</td><td>${g.st.app}</td><td>${g.st.pass}</td><td>${g.st.fail+g.st.comp}</td><td>${g.st.app?g.st.pp+'%':'–'}</td><td>${pc(g.st.avg)}</td><td>${pc(g.st.hi)}</td><td style="font-weight:400">${g.top.filter(r=>r.rank===1).map(r=>esc(r.st.name)+(g.secs.length>1?' ('+esc(secOf(r))+')':'')).join(', ')||'–'}</td></tr>`:`<tr><td>Class ${esc(g.cls)}</td><td colspan="8" class="tmeta">${g.held?'no marks yet':'this exam is not held in this class'}</td></tr>`].join('')).join('')}
+     g.st?`<tr style="font-weight:700;background:var(--soft,#f3f6fb)"><td>Class ${esc(g.cls)}${g.secs.length>1?' (all)':' '+esc(g.secs[0].x.k.section||'')}${esc(altTag(g,v))}</td><td>${g.st.n}</td><td>${g.st.app}</td><td>${g.st.pass}</td><td>${g.st.fail+g.st.comp}</td><td>${g.st.app?g.st.pp+'%':'–'}</td><td>${pc(g.st.avg)}</td><td>${pc(g.st.hi)}</td><td style="font-weight:400">${g.top.filter(r=>r.rank===1).map(r=>esc(r.st.name)+(g.secs.length>1?' ('+esc(secOf(r))+')':'')).join(', ')||'–'}</td></tr>`:`<tr><td>Class ${esc(g.cls)}</td><td colspan="8" class="tmeta">${g.held?'no marks yet':'this exam is not held in this class'}</td></tr>`].join('')).join('')}
   <tr style="font-weight:800"><td>WHOLE SCHOOL</td><td>${T.n}</td><td>${T.app}</td><td>${T.pass}</td><td>${T.fail+T.comp}</td><td>${T.app?T.pp+'%':'–'}</td><td>${pc(T.avg)}</td><td></td><td></td></tr></table></div>
   ${M.school.out.some(x=>x.err)?`<p class="tmeta">Could not load: ${M.school.out.filter(x=>x.err).map(x=>esc(classLabel(x.k))).join(', ')}</p>`:''}`}
 /* ---------- Marks entry status: which class and which subject is complete ---------- */
@@ -1136,14 +1142,14 @@ function entryWire(m){const b=$('#entB');if(b)b.onclick=async()=>{b.disabled=tru
   const w=$('#enW');if(w)w.onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(entryText()),'_blank');
   const cp=$('#enCp');if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(entryText());toast('Copied – paste it in the WhatsApp group')}catch(e){prompt('Copy this text:',entryText())}};
   const p=$('#enP');if(p)p.onclick=entryPrint}
-const matrixViews=()=>M.school.views.filter(([v,nm])=>!/note ?book|\bsea\b|enrichment|portfolio/i.test(nm));   /* Note Book and SEA are not exams */
+const matrixViews=()=>M.school.views.filter(([v,nm])=>!String(v).includes('|')&&!/note ?book|\bsea\b|enrichment|portfolio/i.test(nm));   /* Note Book and SEA are not exams */
 function schoolMatrix(){const VW=matrixViews(),out=[];schoolRowsAll().forEach(row=>out.push({name:row.name,cells:VW.map(([v])=>{const rs=row.R(v);if(!rs||!rs.some(r=>r.any))return null;const s=stats(rs);return s})}));return out}
 function schoolRowsAll(){const o=M.school.out.filter(x=>!x.err),out=[];const byC={};o.forEach(x=>{const n=nc(x.k.cls);(byC[n]=byC[n]||[]).push(x)});
   Object.values(byC).forEach(list=>{if(list.length>1)list.forEach(x=>out.push({name:classLabel(x.k),R:v=>x.R[v]&&x.R[v].rows}));out.push({name:'Class '+list[0].k.cls+(list.length>1?' (all)':' '+(list[0].k.section||'')),R:v=>{const a=list.filter(x=>x.R[v]);return a.length?a.flatMap(x=>x.R[v].rows):null}})});return out}
 function schoolExcel(){const VW=M.school.views,H=v=>({v,s:3}),Cc=v=>({v,s:5}),B=v=>({v,s:7}),sheets=[];
   VW.forEach(([v,vn])=>{const G=schoolRows(v);if(!G.some(g=>g.st))return;const T=schoolTot(G),hd=['Class','Students','Appeared','Passed','Simple pass','Compartment','Not passed','Pass %','Average %','Highest %','Grades','Topper(s)'],h=xlHead('WHOLE SCHOOL RESULT',vn,hd.length);
     const rows=[...h.rows,hd.map(H)];G.forEach(g=>{if(!g.st)return;if(g.secs.length>1)g.secs.forEach(s=>{if(s.st)rows.push([{v:'   '+classLabel(s.x.k),s:4},...[s.st.n,s.st.app,s.st.pass,s.st.sp,s.st.comp,s.st.fail,s.st.pp,n1(s.st.avg),n1(s.st.hi)].map(Cc),{v:gradeCount(s.R.rows),s:4},{v:s.R.rows.filter(r=>r.rank===1).map(r=>r.st.name).join(', '),s:4}])});
-      rows.push([{v:'Class '+g.cls+(g.secs.length>1?' – total':' '+(g.secs[0].x.k.section||'')),s:6},...[g.st.n,g.st.app,g.st.pass,g.st.sp,g.st.comp,g.st.fail,g.st.pp,n1(g.st.avg),n1(g.st.hi)].map(B),{v:g.secs.length>1?'':gradeCount(g.secs[0].R.rows),s:4},{v:g.top.filter(r=>r.rank===1).map(r=>r.st.name+(g.secs.length>1?' ('+secOf(r)+')':'')).join(', '),s:6}])});
+      rows.push([{v:'Class '+g.cls+(g.secs.length>1?' – total':' '+(g.secs[0].x.k.section||''))+altTag(g,v),s:6},...[g.st.n,g.st.app,g.st.pass,g.st.sp,g.st.comp,g.st.fail,g.st.pp,n1(g.st.avg),n1(g.st.hi)].map(B),{v:g.secs.length>1?'':gradeCount(g.secs[0].R.rows),s:4},{v:g.top.filter(r=>r.rank===1).map(r=>r.st.name+(g.secs.length>1?' ('+secOf(r)+')':'')).join(', '),s:6}])});
     rows.push([{v:'WHOLE SCHOOL',s:9},...[T.n,T.app,T.pass,T.sp,T.comp,T.fail,T.pp,n1(T.avg),'',''].map(x=>({v:x,s:9})),{v:'',s:9}],[],[{v:'Rank holders (1st – 3rd) of every class',s:11}],['Class','Rank','Name','Section','Roll No','%'].map(H));
     G.forEach(g=>g.top.forEach(r=>rows.push([{v:'Class '+g.cls,s:6},B(r.rank),{v:r.st.name,s:4},Cc(secOf(r)),Cc(isNaN(+r.st.roll)?r.st.roll:+r.st.roll),Cc(n1(r.p))])));
     sheets.push({name:vn.replace(/[()]/g,'').slice(0,31),rows,merges:h.merges,heights:h.heights,cols:[18,10,10,9,11,12,11,8,10,10,40,34],freeze:[1,5]})});
@@ -1288,7 +1294,7 @@ function schoolPrint(){const v=M.schV,vn=(M.school.views.find(x=>x[0]===v)||[])[
   const line=(lab,rows,cls)=>{const s=statsBG(rows);return `<tr${cls?` class="${cls}"`:''}><td class="l">${lab}</td><td>${s.M.n}</td><td>${s.F.n}</td><td><b>${s.all.n}</b></td><td>${s.all.app}</td><td>${s.M.pass}</td><td>${s.F.pass}</td><td><b>${s.all.pass}</b></td><td>${s.sp||''}</td><td>${s.M.np}</td><td>${s.F.np}</td><td><b>${s.all.np}</b></td><td>${p1(s.M.pp)}</td><td>${p1(s.F.pp)}</td><td><b>${p1(s.all.pp)}</b></td><td>${pc(s.avg)}</td><td>${pc(s.hi)}</td></tr>`};
   let body='',allRows=[];G.forEach(g=>{const rs=g.secs.filter(s=>s.R).flatMap(s=>s.R.rows);if(!rs.some(r=>r.any))return;allRows=allRows.concat(rs);
     if(g.secs.length>1)g.secs.forEach(s=>{if(s.R&&s.R.rows.some(r=>r.any))body+=line('&nbsp;&nbsp;&nbsp;'+esc(classLabel(s.x.k)),s.R.rows,'')});
-    body+=line('<b>Class '+esc(g.cls)+(g.secs.length>1?' – total':' '+esc(g.secs[0].x.k.section||''))+'</b>',rs,'ct')});
+    body+=line('<b>Class '+esc(g.cls)+(g.secs.length>1?' – total':' '+esc(g.secs[0].x.k.section||''))+esc(altTag(g,v))+'</b>',rs,'ct')});
   const T=statsBG(allRows),noG=allRows.filter(r=>!genOf(r)).length;
   const html=`<style>table.ws th,table.ws td{font-size:10.5px;padding:3px 4px}table.ws tr.ct td{background:#eef2f8;font-weight:700}table.ws tr.wt td{background:#f3e9c4;font-weight:800;font-size:11px}table.ws th.gp{background:#dfe6f2}.kp1{display:flex;gap:6px;margin:6px 0 8px}.kp1 div{flex:1;border:1px solid #c9d3e3;border-radius:6px;padding:5px 6px;text-align:center;font-size:10px;color:#475569}.kp1 b{display:block;font-size:15px;color:#13294b}</style>
    ${headHTML('WHOLE SCHOOL RESULT SUMMARY',vn)}
@@ -1306,7 +1312,7 @@ function topTenOpts(){const G=schoolRows(M.schV),o=[['all','All classes – one 
 function topTenUnits(sel){const G=schoolRows(M.schV),U=[];
   const unit=(title,rows,multi,ks)=>{const rs=rows.map(r=>({...r}));if(!rs.some(r=>r.any))return;rankRows(rs);const top=rs.filter(r=>r.rank&&r.rank<=10).sort((a,b)=>a.rank-b.rank||b.p-a.p||String(a.st.name).localeCompare(b.st.name));if(top.length)U.push({title,top,multi,ks})};
   G.forEach(g=>{const secs=g.secs.filter(s=>s.R);if(!secs.length)return;
-    if(sel==='all'||sel==='c:'+g.n)unit('Class '+g.cls+(g.secs.length>1?' (all sections)':' '+(g.secs[0].x.k.section||'')),secs.flatMap(s=>s.R.rows),g.secs.length>1,secs.map(s=>s.x.k));
+    if(sel==='all'||sel==='c:'+g.n)unit('Class '+g.cls+(g.secs.length>1?' (all sections)':' '+(g.secs[0].x.k.section||''))+altTag(g),secs.flatMap(s=>s.R.rows),g.secs.length>1,secs.map(s=>s.x.k));
     secs.forEach(s=>{if(sel==='allsec'||sel==='s:'+s.x.k.id)unit('Class '+classLabel(s.x.k),s.R.rows,false,[s.x.k])})});return U}
 function topTenPrint(){const sel=($('#ttSel')||{}).value||'all',vn=(M.school.views.find(x=>x[0]===M.schV)||[])[1]||M.schV,U=topTenUnits(sel);if(!U.length){toast('No ranks yet for this choice and exam');return}
   const medal=k=>k===1?'#c9a227':k===2?'#9aa4b2':k===3?'#b0703a':'';
