@@ -47,7 +47,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='101';
+const VER='102';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -683,7 +683,7 @@ function headHTML(title,sub,card){const sc=cfg().school;return `<div class="sh">
   <div class="tb"><b>${esc(title)}</b><span>${esc(sub||'').replace(/\n/g,'<br><small style="font-weight:600">')+(/\n/.test(sub||'')?'</small>':'')}</span><span>Session ${esc(SJS.school.session)}</span></div>${card&&sc.issued?`<div class="iss">${esc(sc.issued)}</div>`:''}`}
 /* names printed under each signature line: Class Teacher of the class (all sections when the whole class is shown), Exam In-Charge and Principal from Setup */
 const examICName=()=>cfg().school.examIC||(SJS.teachers.find(t=>t.role==='exam')||{}).name||'';
-const ctNames=k=>{const c=k||cls(M.cid);if(!c)return'';const ks=!k&&((M.tab==='res'&&M.scope==='all')||(M.tab==='rev'&&M.rsc==='all'))?SJS.classes.filter(x=>nc(x.cls)===nc(c.cls)):[c];
+const ctNames=k=>{if(Array.isArray(k))return[...new Set(k.flatMap(x=>ctOf(x).names).filter(n=>n&&n!=='(account not found)'))].join(', ');const c=k||cls(M.cid);if(!c)return'';const ks=!k&&((M.tab==='res'&&M.scope==='all')||(M.tab==='rev'&&M.rsc==='all'))?SJS.classes.filter(x=>nc(x.cls)===nc(c.cls)):[c];
   return[...new Set(ks.flatMap(x=>ctOf(x).names).filter(n=>n&&n!=='(account not found)'))].join(', ')};
 const sigName=(l,k)=>/class teacher/i.test(l)?ctNames(k):/in-?charge/i.test(l)?examICName():/principal/i.test(l)?principalName():'';
 const sigHTML=(a,k)=>`<div class="sig">${a.map(x=>{const n=sigName(x,k);return`<div>${n?`<span class="sgn">${esc(n)}</span>`:''}${esc(x)}</div>`}).join('')}</div>`;
@@ -1304,16 +1304,16 @@ function schoolMatrixPrint(){const VW=matrixViews();printDoc('Pass % in every ex
 function topTenOpts(){const G=schoolRows(M.schV),o=[['all','All classes – one page each class']];G.forEach(g=>{if(!g.held)return;if(g.secs.length>1){o.push(['c:'+g.n,'Class '+g.cls+' – all sections together']);g.secs.forEach(s=>o.push(['s:'+s.x.k.id,'Class '+classLabel(s.x.k)+' – this section only']))}else o.push(['s:'+g.secs[0].x.k.id,'Class '+classLabel(g.secs[0].x.k)])});
   o.push(['allsec','All sections – one page each section']);return o}
 function topTenUnits(sel){const G=schoolRows(M.schV),U=[];
-  const unit=(title,rows,multi)=>{const rs=rows.map(r=>({...r}));if(!rs.some(r=>r.any))return;rankRows(rs);const top=rs.filter(r=>r.rank&&r.rank<=10).sort((a,b)=>a.rank-b.rank||b.p-a.p||String(a.st.name).localeCompare(b.st.name));if(top.length)U.push({title,top,multi})};
+  const unit=(title,rows,multi,ks)=>{const rs=rows.map(r=>({...r}));if(!rs.some(r=>r.any))return;rankRows(rs);const top=rs.filter(r=>r.rank&&r.rank<=10).sort((a,b)=>a.rank-b.rank||b.p-a.p||String(a.st.name).localeCompare(b.st.name));if(top.length)U.push({title,top,multi,ks})};
   G.forEach(g=>{const secs=g.secs.filter(s=>s.R);if(!secs.length)return;
-    if(sel==='all'||sel==='c:'+g.n)unit('Class '+g.cls+(g.secs.length>1?' (all sections)':' '+(g.secs[0].x.k.section||'')),secs.flatMap(s=>s.R.rows),g.secs.length>1);
-    secs.forEach(s=>{if(sel==='allsec'||sel==='s:'+s.x.k.id)unit('Class '+classLabel(s.x.k),s.R.rows,false)})});return U}
+    if(sel==='all'||sel==='c:'+g.n)unit('Class '+g.cls+(g.secs.length>1?' (all sections)':' '+(g.secs[0].x.k.section||'')),secs.flatMap(s=>s.R.rows),g.secs.length>1,secs.map(s=>s.x.k));
+    secs.forEach(s=>{if(sel==='allsec'||sel==='s:'+s.x.k.id)unit('Class '+classLabel(s.x.k),s.R.rows,false,[s.x.k])})});return U}
 function topTenPrint(){const sel=($('#ttSel')||{}).value||'all',vn=(M.school.views.find(x=>x[0]===M.schV)||[])[1]||M.schV,U=topTenUnits(sel);if(!U.length){toast('No ranks yet for this choice and exam');return}
   const medal=k=>k===1?'#c9a227':k===2?'#9aa4b2':k===3?'#b0703a':'';
   const pages=U.map(u=>`${headHTML('TOP TEN RANK HOLDERS',esc(u.title)+' · '+esc(vn))}
      <table class="g tt"><tr><th style="width:9%">Rank</th><th class="l">Name of the student</th>${u.multi?'<th>Section</th>':''}<th>Roll No</th><th>Total</th><th>Out of</th><th>Percentage</th><th>Grade</th></tr>
      ${u.top.map(r=>`<tr><td><span class="rk" style="${medal(r.rank)?'background:'+medal(r.rank)+';color:#fff;border-color:'+medal(r.rank):''}">${r.rank}</span></td><td class="l"><b>${esc(r.st.name)}</b></td>${u.multi?`<td>${esc(secOf(r))}</td>`:''}<td>${esc(r.st.roll)}</td><td><b>${fmt(r.tot)}</b></td><td>${fmt(r.full)}</td><td><b>${fmt(r.p)}%</b></td><td>${esc(r.g||'')}</td></tr>`).join('')}</table>
-     <p style="font-size:10px;margin-top:6px">Ranks 1 to 10 in merit order. Students with the same percentage share the same rank${cfg().rankPassOnly?'; only students who passed are ranked':''}.</p>${sigHTML(['Class Teacher','Examination In-Charge','Principal'])}`);
+     <p style="font-size:10px;margin-top:6px">Ranks 1 to 10 in merit order. Students with the same percentage share the same rank${cfg().rankPassOnly?'; only students who passed are ranked':''}.</p>${sigHTML([u.ks&&u.ks.length>1?'Class Teachers':'Class Teacher','Examination In-Charge','Principal'],u.ks)}`);
   printDoc('Top Ten Rank Holders – '+vn,'portrait','<style>table.tt th,table.tt td{font-size:13px;padding:7px 6px}table.tt td.l{font-size:13.5px}.rk{display:inline-block;min-width:30px;padding:3px 0;border-radius:99px;border:1.5px solid #13294b;font-weight:800;color:#13294b}</style>'+pages.join('<div class="pb"></div>'))}
 function topTenExcel(){const sel=($('#ttSel')||{}).value||'all',vn=(M.school.views.find(x=>x[0]===M.schV)||[])[1]||M.schV,U=topTenUnits(sel);if(!U.length){toast('No ranks yet for this choice and exam');return}
   const H=v=>({v,s:3}),Cc=v=>({v,s:5}),B=v=>({v,s:7}),used={};
