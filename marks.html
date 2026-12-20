@@ -47,7 +47,7 @@ details.grp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;ma
    c/<classId>/marks/<examId>__<subject>   {exam, subj, max, m:{roll: mark or "AB"}, by, byName, at}
    c/<classId>/marks/x_<termId>__att | __rem | __c<Area>   attendance, remarks, co-scholastic grades for a term */
 const {$,esc,toast,sheet,closeSheet,pasteRows,classLabel,waPhone}=SJS;
-const VER='111';
+const VER='112';
 const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 const CBSE_T=(n,pt,ex,exn)=>({id:'t'+n,name:'Term '+n,comps:[{id:'pt'+n,name:pt,max:10},{id:'nb'+n,name:'Note Book',max:5},{id:'se'+n,name:'SEA',max:5},{id:ex,name:exn,max:80}]});
 const DEF={
@@ -260,7 +260,7 @@ function autoRemark(r){r={...r,failed:(r.failed||[]).map(noCode),absent:(r.absen
   if(r.p>=90)return'Outstanding performance. Keep it up!';if(r.p>=75)return'Very good performance. Keep working hard.';if(r.p>=60)return'Good. Can do even better with regular study.';if(r.p>=45)return'Satisfactory. Needs more effort and practice.';return'Passed, but must improve with regular study.'}
 
 /* ---------- page frame ---------- */
-function tabList(){let T;if(seeRes()){T=[['dash','Dashboard'],['enter','Enter Marks'],['cos','Grades & Remarks'],['res','Results'],['rev','Final Review'],['prv','Pre-Board Review'],['cards','Report Cards']];if(isCtrl())T.push(['ctrl','Control']);if(SJS.isAdmin)T.push(['setup','Setup'])}
+function tabList(){let T;if(seeRes()){T=[['dash','Dashboard'],['enter','Enter Marks'],['cos','Grades & Remarks'],['res','Results'],['rev','Final Review'],['prv','Pre-Board Review'],['imp','Improvement / Re-Exam'],['cards','Report Cards']];if(isCtrl())T.push(['ctrl','Control']);if(SJS.isAdmin)T.push(['setup','Setup'])}
   else{T=[['enter','Enter Marks']];if(SJS.myClasses().length)T.push(['cos','Grades & Remarks'])}   /* teachers: marks entry only */
   if(M.arch)T=T.filter(x=>!['enter','cos','setup','ctrl'].includes(x[0]));return T}
 function tabs(){const T=tabList();
@@ -269,7 +269,7 @@ function tabs(){const T=tabList();
 function render(){{const ab=document.getElementById('abBtn');if(ab){ab.style.display='none';ab._inp=null}}const a=$('#app');{const T=tabList();if(T.length&&!T.some(x=>x[0]===M.tab))M.tab=T[0][0]}const h=a.querySelector('.hdr').outerHTML;a.innerHTML=h+tabs()+(RULEERR?'<div class="banner warn" style="margin:12px">'+RULEMSG+'</div>':'')+(M.arch?'<div class="banner warn" style="margin:12px">📁 Viewing old session <b>'+esc(M.arch)+'</b> – read only. <button class="btn sm pri" id="archX">Back to current session</button></div>':'')+'<main id="main"></main><div class="tmeta" style="text-align:center;margin:-100px 0 110px">Exams and Results · version '+VER+'</div>';
   const ax=a.querySelector('#archX');if(ax)ax.onclick=()=>location.reload();
   a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(dirtyN()&&!confirm('Marks not saved. Leave anyway?'))return;clearDirty();M.tab=b.dataset.t;ls('tab',M.tab);render()});
-  sync();({dash:vDash,enter:vEnter,cos:vCos,res:vRes,rev:vRev,prv:vRev,cards:vCards,ctrl:vCtrl,setup:vSetup}[M.tab]||vEnter)($('#main')).catch(e=>{console.error(e);$('#main').innerHTML='<div class="card empty">Could not open this class. If you are offline, open this class once with the internet on, then it will also work offline.</div>'})}
+  sync();({dash:vDash,enter:vEnter,cos:vCos,res:vRes,rev:vRev,prv:vRev,imp:vImp,cards:vCards,ctrl:vCtrl,setup:vSetup}[M.tab]||vEnter)($('#main')).catch(e=>{console.error(e);$('#main').innerHTML='<div class="card empty">Could not open this class. If you are offline, open this class once with the internet on, then it will also work offline.</div>'})}
 const clearDirty=()=>{M.dirty={};M.maxd={};M.cos=null};
 const sel=(id,label,opts,val)=>`<label class="f">${label}<select class="inp" id="${id}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 function classSel(){const cs=visClasses();return sel('cSel','Class',cs.map(c=>[c.id,classLabel(c)+(SJS.canClass(c.id)&&!SJS.isAdmin?' ★':'')]),M.cid)}
@@ -1277,6 +1277,114 @@ async function vRev(m){m=$('#main')||m;if(!pick()){m.innerHTML=noClass();return}
   $('#rvX').onclick=()=>{const H=v=>({v,s:3}),Cc=v=>({v,s:5}),B=v=>({v,s:7}),hd=['Rank','Roll No','Name',...(all?['Section']:[]),...SC.map(q=>noCode(q.s.name)+(q.s.graded?' *':'')+(SH2&&!q.s.graded?(q.k==='tot'?' – Total':scLabel(q)):'')),'Total',...(OO?['Out of']:[]),'%','Grade','Days present','Working days','Attendance %','Result','Below pass mark in','Decision','Note'],h=xlHead(PB?VN.toUpperCase()+' REVIEW':'FINAL RESULT REVIEW',who,hd.length);
     const body=sortMerit(rows0).map(r=>{const a=attOf(r,S,V);return[B(r.rank||''),Cc(isNaN(+r.st.roll)?r.st.roll:+r.st.roll),{v:r.st.name,s:6},...(all?[Cc(secOf(r))]:[]),...SC.map(q=>{const z=scCell(r,q,S,V);return{v:z.v,s:z.f?8:5}}),B(r.allAB?'AB':r.any?n1(r.tot):''),...(OO?[Cc(r.any?n1(r.full):'')]:[]),B(r.p!=null?n1(r.p):''),Cc(r.g),Cc(a.p),Cc(a.w),{v:n1(a.pct),s:a.pct!=null&&a.pct<minAtt()?8:5},{v:r.any?stText(r,!PB):'',s:r.status==='PASS'?10:r.status?8:5},{v:r.failed.map(noCode).join(', '),s:4},{v:decTxt(r),s:4},{v:r.note||'',s:4}]});
     const lead=all?4:3,tail=hd.length-lead-SC.length-1,F9=v=>({v,s:9});XL.save((PB?'PreBoard_Review_':'Final_Review_')+(all?'Class_'+c.cls:classLabel(c))+'.xlsx',[{name:PB?'Pre-Board Review':'Final Review',rows:[...h.rows,hd.map(H),[F9('Full marks'),...Array.from({length:lead-1},()=>F9('')),...FM.map(x=>F9(x==null?'–':x)),F9(FT||''),...Array.from({length:tail},()=>F9(''))],[F9('Pass marks'),...Array.from({length:lead-1},()=>F9('')),...FM.map(x=>F9(x==null?'–':passMk(x))),F9(FT?PT:''),...Array.from({length:tail},()=>F9(''))],...body,[],[{v:'Merit order. Rank: equal percentages share a rank (1, 2, 2, 3 …). Red = below '+cfg().pass+'% / attendance below '+minAtt()+'%.',s:0}]],merges:h.merges,heights:{...h.heights,4:32},cols:[7,8,26,...(all?[8]:[]),...SC.map(q=>SH2?(q.k==='tot'?12:11):Math.max(9,Math.min(16,noCode(q.s.name).length+2))),8,...(OO?[8]:[]),8,7,9,9,11,22,26,24,30],freeze:[all?4:3,7]}]);toast('Excel downloaded')}}
+
+/* ---------- Improvement / Re-Examination (Class X and XII): for the subjects a student failed in the Pre-Board ----------
+   Students and their subjects come from the Pre-Board result (after the review: grace marks and decisions).
+   Theory only. Full marks / pass marks for each subject are set on this page (default 80 / 50) and kept for the class.
+   Marks: c/<class>/marks/x_imp__<subject>  ·  full / pass marks: c/<class>/marks/x_imp__opt  (every section of the class) */
+const IMPK='x_imp',IMP_DEF={f:80,p:50};
+const impSet=(cids,s)=>{for(const id of cids){const d=(C[id]&&C[id].marks[IMPK+'__opt'])||{},v=d.m&&d.m[s.key];if(v){const[f,p]=String(v).split('/').map(Number);if(f>0)return{f,p:isNaN(p)?IMP_DEF.p:p}}}return{...IMP_DEF}};
+const impVal=(cid,s,roll)=>{const d=C[cid]&&C[cid].marks[IMPK+'__'+s.key];const v=d&&d.m?d.m[roll]:undefined;return v==null?'':v};
+async function vImp(m){m=$('#main')||m;if(!pick()){m.innerHTML=noClass();return}
+  const hasPB=k=>schemeOf(k.id).terms.some(t=>t.solo);
+  if(!hasPB(cls(M.cid))){const k=visClasses().find(hasPB);if(!k){m.innerHTML='<div class="card"><div class="empty">No class has a Pre-Board Examination. It is set up for Class X and XII in Setup.</div></div>';return}M.cid=k.id;ls('cid',M.cid)}
+  m.innerHTML='<div class="empty">Loading…</div>';await load(M.cid);
+  const c=cls(M.cid),S=schemeOf(M.cid),V=S.terms.find(t=>t.solo).id,VN=viewName(S,V),sibs=SJS.classes.filter(k=>nc(k.cls)===nc(c.cls)).sort((a,b)=>String(a.section||'').localeCompare(String(b.section||'')));
+  if(!M.isc)M.isc='all';if(sibs.length<2)M.isc='sec';const all=M.isc==='all',ks=all?sibs:[c],sibIds=sibs.map(k=>k.id);
+  const parts=[];for(const k of sibs){await load(k.id);if(ks.includes(k))parts.push(compute(k.id,V))}
+  const SLa=[];parts.forEach(p=>p.SL.forEach(s=>{if(!SLa.some(q=>q.key===s.key))SLa.push(s)}));
+  /* candidates: every student with one or more subjects below the pass marks in the Pre-Board (absent counts) */
+  const nameKey={};SLa.forEach(s=>nameKey[s.name]=s.key);
+  const cand=parts.flatMap(p=>p.rows).filter(r=>r.any&&r.failed.length).map(r=>({r,cid:r.cid,roll:r.st.roll,name:r.st.name,sec:secOf(r),keys:r.failed.map(n=>nameKey[n]).filter(Boolean)}))
+    .sort((a,b)=>String(a.sec).localeCompare(String(b.sec))||(+a.roll||0)-(+b.roll||0)||String(a.roll).localeCompare(String(b.roll)));
+  const SUB=SLa.filter(s=>cand.some(x=>x.keys.includes(s.key))),SM=shortMap(),sn=s=>shortName(s.name,SM);
+  const FP={};SUB.forEach(s=>FP[s.key]=impSet(sibIds,s));
+  const secs=[...new Set(ks.map(k=>k.section||''))],can=(SJS.isAdmin||SJS.canView)&&!M.arch&&(SJS.isAdmin||!locked(IMPK));
+  const DK=(x,s)=>'imp|'+x.cid+'|'+x.roll+'|'+s.key;
+  const cur=(x,s)=>{const d=M.dirty[DK(x,s)];return d!==undefined?d:impVal(x.cid,s,x.roll)};
+  const okV=(v,s)=>v===''||v==='AB'||(!isNaN(+v)&&+v>=0&&+v<=FP[s.key].f);
+  const resOf=x=>{let ent=0,clr=0;const still=[];x.keys.forEach(k=>{const s=SUB.find(q=>q.key===k);if(!s)return;const v=String(cur(x,s)).trim().toUpperCase();if(v==='')return;ent++;if(v!=='AB'&&!isNaN(+v)&&+v>=FP[k].p)clr++;else still.push(sn(s))});
+    return{ent,clr,still,res:!x.keys.length?'':ent<x.keys.length?'PENDING':still.length?'NOT CLEARED':'CLEARED'}};
+  /* counts for each subject: students (question papers) by section, and the result once marks are in */
+  const cnt=SUB.map(s=>{const L=cand.filter(x=>x.keys.includes(s.key)),bySec=secs.map(q=>L.filter(x=>x.sec===q).length);let app=0,ab=0,ps=0;
+    L.forEach(x=>{const v=String(cur(x,s)).trim().toUpperCase();if(v==='')return;if(v==='AB'){ab++;return}app++;if(+v>=FP[s.key].p)ps++});return{s,L,bySec,n:L.length,app,ab,ps,fl:app-ps,pend:L.length-app-ab}});
+  const tot={n:cnt.reduce((a,q)=>a+q.n,0),bySec:secs.map((_,i)=>cnt.reduce((a,q)=>a+q.bySec[i],0)),app:cnt.reduce((a,q)=>a+q.app,0),ab:cnt.reduce((a,q)=>a+q.ab,0),ps:cnt.reduce((a,q)=>a+q.ps,0)};
+  const maxN=Math.max(0,...cand.map(x=>x.keys.length)),byN=Array.from({length:maxN},(_,i)=>secs.map(q=>cand.filter(x=>x.sec===q&&x.keys.length===i+1).length));
+  const RS=cand.map(resOf),rC=k=>RS.filter(z=>z.res===k).length;
+  const who=all?'Class '+c.cls+(secs.length>1?' (all sections)':''):'Class '+classLabel(c),pbMk=(x,s)=>{const q=x.r.sub[s.key];return q&&q.has?(q.ab?'AB':fmt(q.got)):''};
+  const nDirty=Object.keys(M.dirty).filter(k=>k.startsWith('imp|')).length;
+  const resTds=(z,i)=>`<td data-imc="${i}">${z.clr}</td><td data-imr="${i}">${z.res?`<span class="pill ${z.res==='CLEARED'?'g':z.res==='PENDING'?'y':'r'}">${z.res==='CLEARED'?'Cleared':z.res==='PENDING'?'Pending':'Not cleared'}</span>`:''}</td><td class="nm" data-ims="${i}">${esc(z.still.join(', '))}</td>`;
+  const secTh=secs.map(q=>`<th>${q?'Sec '+esc(q):'Students'}</th>`).join('');
+  m.innerHTML=`<div class="card"><div class="grid2">${classSel()}${sibs.length>1?sel('imSc','Show',[['all','Whole Class '+c.cls+' (all sections)'],['sec','Section '+(c.section||'')+' only']],M.isc):''}</div>
+    <p class="sub" style="margin:8px 0 0"><b>Improvement / Re-Examination</b> for the students who are below the pass marks in one or more subjects in the <b>${esc(VN)}</b> (after the Pre-Board Review, grace marks included). Each student writes only those subjects. <b>Theory only</b> – no Internal / Practical. Full marks and pass marks can be changed below for every subject.${can?'':' 🔒 '+(locked(IMPK)?'Locked by the Admin.':'Only the Admin, Principal or Exam In-Charge can enter these marks.')}</p></div>
+  ${!cand.length?`<div class="card"><div class="empty">No student of ${esc(who)} is below the pass marks in the ${esc(VN)}${parts.some(p=>p.rows.some(r=>r.any))?'':' – no Pre-Board marks entered yet'}.</div></div>`:`
+  <div class="kp"><div class="k"><b>${cand.length}</b><span>Students</span></div><div class="k p"><b>${tot.n}</b><span>Question papers</span></div><div class="k g"><b>${rC('CLEARED')}</b><span>Cleared</span></div><div class="k r"><b>${rC('NOT CLEARED')}</b><span>Not cleared</span></div><div class="k y"><b>${rC('PENDING')}</b><span>Marks pending</span></div></div>
+  <div class="card"><div class="row"><h3 class="grow" style="margin:0">Number of students in each subject – ${esc(who)}</h3><button class="btn sm gold" id="imPC">🖨 Print count</button><button class="btn sm" id="imPL">🖨 Subject-wise lists</button><button class="btn sm pri" id="imX">⬇ Excel</button></div>
+    <p class="sub">The exact number of question papers to print for each subject. The result columns fill in as the marks are entered.</p>
+    <div class="scroll"><table class="tbl"><tr><th class="nm">Subject</th>${secTh}<th>Total students</th><th>Full</th><th>Pass</th><th>Appeared</th><th>Absent</th><th>Passed</th><th>Failed</th><th>Pending</th></tr>
+    ${cnt.map(q=>`<tr><td class="nm"><b>${esc(noCode(q.s.name))}</b></td>${q.bySec.map(n=>`<td>${n}</td>`).join('')}<td><b style="font-size:15px">${q.n}</b></td><td>${FP[q.s.key].f}</td><td>${FP[q.s.key].p}</td><td>${q.app}</td><td>${q.ab}</td><td class="${q.ps?'':''}">${q.ps}</td><td class="${q.fl?'red':''}">${q.fl}</td><td>${q.pend}</td></tr>`).join('')}
+    <tr style="background:#f3f6fb"><td class="nm"><b>Total</b></td>${tot.bySec.map(n=>`<td><b>${n}</b></td>`).join('')}<td><b style="font-size:15px">${tot.n}</b></td><td></td><td></td><td><b>${tot.app}</b></td><td><b>${tot.ab}</b></td><td><b>${tot.ps}</b></td><td><b>${tot.app-tot.ps}</b></td><td><b>${tot.n-tot.app-tot.ab}</b></td></tr></table></div>
+    <div class="scroll" style="margin-top:10px"><table class="tbl"><tr><th class="nm">Re-exam subjects</th>${secTh}<th>Total students</th></tr>${byN.map((a,i)=>`<tr><td class="nm">${i+1} subject${i?'s':''}</td>${a.map(n=>`<td>${n}</td>`).join('')}<td><b>${a.reduce((x,y)=>x+y,0)}</b></td></tr>`).join('')}
+    <tr style="background:#f3f6fb"><td class="nm"><b>Total</b></td>${secs.map(q=>`<td><b>${cand.filter(x=>x.sec===q).length}</b></td>`).join('')}<td><b>${cand.length}</b></td></tr></table></div></div>
+  <div class="card"><h3 style="margin:0 0 4px">Full marks and pass marks</h3><p class="sub">For this Improvement / Re-Examination only (theory). They are kept for the whole Class ${esc(c.cls)}${sibs.length>1?' – all sections':''}. Default ${IMP_DEF.f} / ${IMP_DEF.p}.</p>
+    <div class="scroll"><table class="tbl"><tr><th class="nm">Subject</th><th>Full marks</th><th>Pass marks</th></tr>${SUB.map(s=>`<tr><td class="nm">${esc(noCode(s.name))}</td><td><input class="inp" style="width:74px" inputmode="numeric" data-imf="${esc(s.key)}" value="${FP[s.key].f}" ${can?'':'disabled'}></td><td><input class="inp" style="width:74px" inputmode="numeric" data-imp="${esc(s.key)}" value="${FP[s.key].p}" ${can?'':'disabled'}></td></tr>`).join('')}</table></div>
+    ${can?'<div class="row" style="margin-top:8px"><button class="btn sm pri" id="imFS">Save full / pass marks</button><button class="btn sm" id="imFA">Set all to 80 / 50</button></div>':''}</div>
+  <div class="card"><div class="row"><h3 class="grow" style="margin:0">Marks entry – ${esc(who)}</h3><button class="btn sm gold" id="imPR">🖨 Print result</button>${can?`<button class="btn pri sm" id="imS" ${nDirty?'':'disabled'}>${nDirty?'Save marks ('+nDirty+')':'Saved ✓'}</button>`:''}</div>
+    <p class="sub">Type the theory marks only in the boxes (the subjects each student failed). <b>AB</b> = absent. “–” = subject already passed in the Pre-Board. Small grey number = the Pre-Board marks of that subject. Then tap <b>Save marks</b>.</p>
+    <div class="scroll"><table class="tbl et"><tr><th>Roll</th><th class="nm">Name</th>${all&&secs.length>1?'<th>Sec</th>':''}${SUB.map(s=>`<th>${esc(sn(s))}<div class="tmeta" style="font-weight:600">${FP[s.key].f} / ${FP[s.key].p}</div></th>`).join('')}<th>Subjects</th><th>Cleared</th><th>Result</th><th class="nm">Still below pass mark</th></tr>
+    ${cand.map((x,i)=>{const z=RS[i];return `<tr><td>${esc(x.roll)}</td><td class="nm" style="white-space:nowrap"><b>${esc(x.name)}</b><div class="tmeta">${x.r.sp?'SP':x.r.sc?'Considered':'Needs Imp.'}</div></td>${all&&secs.length>1?`<td>${esc(x.sec)}</td>`:''}
+      ${SUB.map(s=>{if(!x.keys.includes(s.key))return'<td class="tmeta">–</td>';const v=cur(x,s),bad=!okV(String(v).trim().toUpperCase(),s),lo=!bad&&v!==''&&(String(v).toUpperCase()==='AB'||+v<FP[s.key].p);return `<td><input class="inp mk ${bad?'bad':''}" style="${lo?'color:#b3261e;font-weight:700':''}" data-im="${i}" data-sk="${esc(s.key)}" inputmode="decimal" autocomplete="off" value="${esc(v)}" ${can?'':'disabled'}><div class="tmeta">${esc(pbMk(x,s))}</div></td>`}).join('')}
+      <td>${x.keys.length}</td>${resTds(z,i)}</tr>`}).join('')}</table></div></div>`}`;
+  if(!m.isConnected)return;
+  const leave=()=>!nDirty||confirm('Marks not saved. Leave anyway?');
+  $('#cSel').onchange=e=>{if(!leave()){e.target.value=M.cid;return}clearDirty();M.cid=e.target.value;ls('cid',M.cid);vImp(m)};
+  {const cs=$('#cSel');if(cs)[...cs.options].forEach(o=>{const k=cls(o.value);if(k&&!hasPB(k))o.remove()})}
+  const sc=$('#imSc');if(sc)sc.onchange=e=>{if(!leave()){e.target.value=M.isc;return}clearDirty();M.isc=e.target.value;vImp(m)};
+  if(!cand.length)return;
+  m.querySelectorAll('[data-im]').forEach(inp=>{inp.oninput=()=>{const x=cand[+inp.dataset.im],s=SUB.find(q=>q.key===inp.dataset.sk);let v=inp.value.trim().toUpperCase();if(v==='A')v='AB';
+      const was=impVal(x.cid,s,x.roll);if(String(v)===String(was))delete M.dirty[DK(x,s)];else M.dirty[DK(x,s)]=v;inp.classList.toggle('bad',!okV(v,s));
+      const b=$('#imS'),n=Object.keys(M.dirty).filter(k=>k.startsWith('imp|')).length;if(b){b.disabled=!n;b.textContent=n?'Save marks ('+n+')':'Saved ✓'}};
+    inp.onchange=()=>{const i=+inp.dataset.im,s=SUB.find(q=>q.key===inp.dataset.sk),v=String(cur(cand[i],s)).trim().toUpperCase();inp.value=v;   /* this student's result updates at once; the counts after Save */
+      inp.style.color=okV(v,s)&&v!==''&&(v==='AB'||+v<FP[s.key].p)?'#b3261e':'';inp.style.fontWeight=inp.style.color?'700':'';
+      const tmp=document.createElement('tr');tmp.innerHTML=resTds(resOf(cand[i]),i);['imc','imr','ims'].forEach((a,j)=>{const td=m.querySelector(`[data-${a}="${i}"]`);if(td)td.innerHTML=tmp.children[j].innerHTML})}});
+  const sv=$('#imS');if(sv)sv.onclick=async()=>{const ks2=Object.keys(M.dirty).filter(k=>k.startsWith('imp|'));
+    const badN=ks2.filter(k=>{const[,,,sk]=k.split('|');const s=SUB.find(q=>q.key===sk);return s&&!okV(M.dirty[k],s)}).length;if(badN){toast(badN+' mark'+(badN>1?'s are':' is')+' not right (more than the full marks?) – correct the red box'+(badN>1?'es':''));return}
+    sv.disabled=true;sv.textContent='Saving…';const by={};ks2.forEach(k=>{const[,cid,roll,sk]=k.split('|');((by[cid]=by[cid]||{})[sk]=by[cid][sk]||{})[roll]=M.dirty[k]===''?null:(M.dirty[k]==='AB'?'AB':+M.dirty[k])});
+    const jobs=[];Object.entries(by).forEach(([cid,o])=>Object.entries(o).forEach(([sk,ch])=>{const s=SUB.find(q=>q.key===sk);jobs.push(saveMk(cid,IMPK+'__'+sk,{exam:IMPK,subj:s?s.name:sk},ch))}));
+    await Promise.all(jobs);ks2.forEach(k=>delete M.dirty[k]);toast(ks2.length+' mark'+(ks2.length>1?'s':'')+' saved');vImp(m)};
+  const saveFP=async vals=>{const bad=SUB.find(s=>{const o=vals[s.key];return!(o.f>0&&o.f<=200&&o.p>=0&&o.p<=o.f)});if(bad){toast('Check '+noCode(bad.name)+': pass marks must be between 0 and the full marks');return}
+    const ch={};SUB.forEach(s=>ch[s.key]=vals[s.key].f+'/'+vals[s.key].p);await Promise.all(sibIds.map(id=>saveMk(id,IMPK+'__opt',{exam:IMPK,subj:'opt'},ch)));toast('Full / pass marks saved for Class '+c.cls);vImp(m)};
+  const fs=$('#imFS');if(fs)fs.onclick=()=>{const v={};SUB.forEach(s=>{v[s.key]={f:+m.querySelector(`[data-imf="${s.key}"]`).value,p:+m.querySelector(`[data-imp="${s.key}"]`).value}});saveFP(v)};
+  const fa=$('#imFA');if(fa)fa.onclick=()=>{if(!confirm('Set every subject to full marks '+IMP_DEF.f+' and pass marks '+IMP_DEF.p+'?'))return;const v={};SUB.forEach(s=>v[s.key]={...IMP_DEF});saveFP(v)};
+  /* ----- print and Excel ----- */
+  const T='IMPROVEMENT / RE-EXAMINATION',sub2=who+'\nBased on the '+VN,sig=sigHTML(['Examination In-Charge','Principal'],all?sibs:c);
+  const cntTable=`<table class="g"><tr><th>Sl.</th><th class="l">Subject</th>${secs.map(q=>`<th>${q?'Sec '+esc(q):'Students'}</th>`).join('')}<th>Total students<br>(question papers)</th><th>Full marks</th><th>Pass marks</th><th>Appeared</th><th>Absent</th><th>Passed</th><th>Failed</th></tr>
+    ${cnt.map((q,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(noCode(q.s.name))}</b></td>${q.bySec.map(n=>`<td>${n}</td>`).join('')}<td style="font-size:15px"><b>${q.n}</b></td><td>${FP[q.s.key].f}</td><td>${FP[q.s.key].p}</td><td>${q.app||''}</td><td>${q.ab||''}</td><td>${q.ps||''}</td><td>${q.fl||''}</td></tr>`).join('')}
+    <tr style="background:#eef2f8"><td></td><td class="l"><b>TOTAL</b></td>${tot.bySec.map(n=>`<td><b>${n}</b></td>`).join('')}<td style="font-size:15px"><b>${tot.n}</b></td><td></td><td></td><td><b>${tot.app||''}</b></td><td><b>${tot.ab||''}</b></td><td><b>${tot.ps||''}</b></td><td><b>${tot.app-tot.ps||''}</b></td></tr></table>`;
+  const byNTable=`<table class="g" style="margin-top:10px;width:auto"><tr><th class="l">Students writing</th>${secs.map(q=>`<th>${q?'Sec '+esc(q):'Students'}</th>`).join('')}<th>Total</th></tr>${byN.map((a,i)=>`<tr><td class="l">${i+1} subject${i?'s':''}</td>${a.map(n=>`<td>${n}</td>`).join('')}<td><b>${a.reduce((x,y)=>x+y,0)}</b></td></tr>`).join('')}<tr style="background:#eef2f8"><td class="l"><b>Total students</b></td>${secs.map(q=>`<td><b>${cand.filter(x=>x.sec===q).length}</b></td>`).join('')}<td><b>${cand.length}</b></td></tr></table>`;
+  const css='<style>table.g th,table.g td{font-size:12px;padding:4px 5px}table.g tr{break-inside:avoid;page-break-inside:avoid}table.g thead{display:table-header-group}.pb{break-before:page;page-break-before:always}</style>';
+  $('#imPC').onclick=()=>printDoc(T+' – Subject count – '+who,'portrait',css+headHTML('RE-EXAM – SUBJECT COUNT',who)+`<p style="margin:6px 0">Improvement / Re-Examination based on the ${esc(VN)} · Students below the pass marks in one or more subjects: <b>${cand.length}</b> · Question papers / answer scripts: <b>${tot.n}</b> · Theory only.</p>`+cntTable+byNTable+sig);
+  $('#imPL').onclick=()=>printDoc(T+' – Subject-wise lists – '+who,'portrait',css+cnt.map((q,i)=>`<div class="${i?'pb':''}">${headHTML('RE-EXAM – '+noCode(q.s.name).toUpperCase(),who+'\n'+q.n+' students · Full '+FP[q.s.key].f+' · Pass '+FP[q.s.key].p)}<p style="margin:6px 0">Date: ______________ &nbsp; Room: __________ &nbsp; Invigilator: ________________________</p>
+      <table class="g"><tr><th style="width:7%">Sl.</th><th style="width:9%">Roll</th><th class="l">Name of the student</th>${secs.length>1?'<th style="width:8%">Sec</th>':''}<th style="width:30%">Signature of the student</th></tr>${q.L.map((x,j)=>`<tr style="height:24px"><td>${j+1}</td><td>${esc(x.roll)}</td><td class="l">${esc(x.name)}</td>${secs.length>1?`<td>${esc(x.sec)}</td>`:''}<td></td></tr>`).join('')}</table>
+      <p style="margin-top:8px"><b>Total: ${q.n}</b> &nbsp; Present: ______ &nbsp; Absent: ______</p><div style="text-align:right;margin-top:26px"><b>Signature of the Invigilator</b></div></div>`).join(''));
+  $('#imPR').onclick=()=>{if(nDirty)toast('Note: unsaved marks are not printed');const fs2=SUB.length<=6?12:10;
+    printDoc(T+' – Result – '+who,'landscape',css.replace('font-size:12px','font-size:'+fs2+'px')+headHTML(T+' – RESULT',sub2)+`<table class="g"><tr><th>Sl.</th><th>Roll</th><th class="l">Name</th>${all&&secs.length>1?'<th>Sec</th>':''}${SUB.map(s=>`<th>${esc(sn(s))}</th>`).join('')}<th>Subjects</th><th>Cleared</th><th>Result</th><th class="l">Still below pass mark in</th></tr>
+      <tr style="background:#eef2f8"><td colspan="${3+(all&&secs.length>1?1:0)}" class="l"><b>Full / Pass marks</b></td>${SUB.map(s=>`<td><b>${FP[s.key].f} / ${FP[s.key].p}</b></td>`).join('')}<td colspan="4"></td></tr>
+      ${cand.map((x,i)=>{const z=resOf(x),sv2=s=>{const v=impVal(x.cid,s,x.roll);return v===''?'':v};return `<tr><td>${i+1}</td><td>${esc(x.roll)}</td><td class="l" style="white-space:nowrap">${esc(x.name)}</td>${all&&secs.length>1?`<td>${esc(x.sec)}</td>`:''}${SUB.map(s=>{if(!x.keys.includes(s.key))return'<td>–</td>';const v=sv2(s),lo=v!==''&&(v==='AB'||+v<FP[s.key].p);return `<td ${lo?'class="f"':''}>${v===''?'':esc(fmt(v))}</td>`}).join('')}<td>${x.keys.length}</td><td>${z.clr}</td><td style="white-space:nowrap"><b>${z.res}</b></td><td class="l">${esc(z.still.join(', '))}</td></tr>`}).join('')}</table>
+      <p style="margin-top:6px">Students: <b>${cand.length}</b> · Cleared: <b>${rC('CLEARED')}</b> · Not cleared: <b>${rC('NOT CLEARED')}</b>${rC('PENDING')?' · Marks pending: <b>'+rC('PENDING')+'</b>':''} · Theory only. “–” = passed in the ${esc(VN)}. Red = below the pass marks / absent (AB).</p>`+sig)};
+  $('#imX').onclick=()=>{const H=v=>({v,s:3}),Cc=v=>({v,s:5}),B=v=>({v,s:7}),N=v=>({v,s:6}),tl='IMPROVEMENT / RE-EXAMINATION',w=8+secs.length;
+    const h1=xlHead(tl+' – SUBJECT COUNT',who+' · based on the '+VN,w);
+    const s1=[...h1.rows,['Sl.','Subject',...secs.map(q=>q?'Sec '+q:'Students'),'Total students (question papers)','Full marks','Pass marks','Appeared','Absent','Passed','Failed'].map(H),
+      ...cnt.map((q,i)=>[Cc(i+1),N(noCode(q.s.name)),...q.bySec.map(Cc),B(q.n),Cc(FP[q.s.key].f),Cc(FP[q.s.key].p),Cc(q.app),Cc(q.ab),Cc(q.ps),Cc(q.fl)]),
+      [{v:'',s:9},{v:'TOTAL',s:9},...tot.bySec.map(n=>({v:n,s:9})),{v:tot.n,s:9},{v:'',s:9},{v:'',s:9},{v:tot.app,s:9},{v:tot.ab,s:9},{v:tot.ps,s:9},{v:tot.app-tot.ps,s:9}],[],
+      [H('Students writing'),H(''),...secs.map(q=>H(q?'Sec '+q:'Students')),H('Total')],...byN.map((a,i)=>[N((i+1)+' subject'+(i?'s':'')),Cc(''),...a.map(Cc),B(a.reduce((x,y)=>x+y,0))]),
+      [{v:'Total students',s:9},{v:'',s:9},...secs.map(q=>({v:cand.filter(x=>x.sec===q).length,s:9})),{v:cand.length,s:9}]];
+    const hd=['Sl.','Roll No','Name',...(secs.length>1?['Section']:[]),'Pre-Board result',...SUB.map(s=>noCode(s.name)),'Subjects','Cleared','Result','Still below pass mark in','Pre-Board marks (failed subjects)'],h2=xlHead(tl+' – MARKS AND RESULT',who,hd.length);
+    const s2=[...h2.rows,hd.map(H),[{v:'Full / Pass marks',s:9},...Array.from({length:3+(secs.length>1?1:0)},()=>({v:'',s:9})),...SUB.map(s=>({v:FP[s.key].f+' / '+FP[s.key].p,s:9})),...Array.from({length:5},()=>({v:'',s:9}))],
+      ...cand.map((x,i)=>{const z=resOf(x);return[Cc(i+1),Cc(isNaN(+x.roll)?x.roll:+x.roll),N(x.name),...(secs.length>1?[Cc(x.sec)]:[]),Cc(x.r.sp?'SP':x.r.sc?'Considered':'Needs Improvement'),...SUB.map(s=>{if(!x.keys.includes(s.key))return Cc('–');const v=impVal(x.cid,s,x.roll);return{v:v===''?'':v==='AB'?'AB':+v,s:v!==''&&(v==='AB'||+v<FP[s.key].p)?8:5}}),Cc(x.keys.length),Cc(z.clr),{v:z.res,s:z.res==='CLEARED'?10:z.res==='NOT CLEARED'?8:5},{v:z.still.join(', '),s:4},{v:x.keys.map(k=>{const s=SUB.find(q=>q.key===k);return s?sn(s)+' '+pbMk(x,s):''}).join(', '),s:4}]})];
+    const lists=cnt.map(q=>{const hh=xlHead(tl+' – '+noCode(q.s.name).toUpperCase(),who+' · '+q.n+' students',5);return{name:sn(q.s).slice(0,28),portrait:true,rows:[...hh.rows,['Sl.','Roll No','Name of the student','Section','Signature'].map(H),...q.L.map((x,j)=>[Cc(j+1),Cc(isNaN(+x.roll)?x.roll:+x.roll),N(x.name),Cc(x.sec),{v:'',s:4}]),[],[{v:'Total: '+q.n+'    Present: ______    Absent: ______',s:6}]],merges:hh.merges,heights:hh.heights,cols:[6,9,30,9,30]}});
+    XL.save('Improvement_ReExam_'+(all?'Class_'+c.cls:classLabel(c))+'.xlsx',[{name:'Subject count',portrait:true,rows:s1,merges:h1.merges,heights:h1.heights,cols:[6,30,...secs.map(()=>9),16,9,9,10,9,9,9]},
+      {name:'Marks and result',rows:s2,merges:h2.merges,heights:{...h2.heights,4:30},cols:[6,8,26,...(secs.length>1?[8]:[]),14,...SUB.map(s=>Math.max(9,Math.min(16,noCode(s.name).length+2))),9,8,13,24,34],freeze:[3,5]},...lists]);toast('Excel downloaded')}}
 
 /* ---------- New session: save a copy of the whole year, then clear the marks (Admin) · open an old session read-only ---------- */
 const ARCH_PART=700000;   /* characters per saved part (a database document holds about 1 MB) */
